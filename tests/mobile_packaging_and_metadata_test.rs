@@ -108,3 +108,8 @@ fn test_package_apk_script_exists_and_executable() {
 fn test_mobile_package_name_and_standalone() {
     assert_eq!(env!("CARGO_PKG_NAME"), "mandu-mobile");
 }
+
+#[test]
+fn test_package_name_helper() {
+    assert_eq!(mandu_mobile::package_name(), "mandu-mobile");
+}
