@@ -143,3 +143,5 @@ impl VaultProvider for RemoteVaultProvider {
         Ok(())
     }
 }
+
+// Provedores de cofre para o Mandu Mobile
