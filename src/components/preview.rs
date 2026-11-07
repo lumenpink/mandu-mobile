@@ -1,5 +1,5 @@
 use dioxus::prelude::*;
-use pulldown_cmark::{html, Options, Parser};
+use pulldown_cmark::{Options, Parser, html};
 
 #[derive(Props, Clone, PartialEq)]
 pub struct NotePreviewProps {
