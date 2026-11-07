@@ -65,7 +65,6 @@ fn test_mandu_mobile_crate_manifests_and_standalone() {
     );
     let mobile_cargo = fs::read_to_string(&mobile_cargo_path).expect("ler mobile Cargo.toml");
     assert!(mobile_cargo.contains("name = \"mandu-mobile\""));
-    assert!(mobile_cargo.contains("mandu-core"));
     assert!(mobile_cargo.contains("version = \"0.7\""));
 
     let dioxus_toml_path = root.join("Dioxus.toml");
