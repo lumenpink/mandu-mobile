@@ -8,3 +8,8 @@ pub use provider::{
     LocalVaultProvider, NotePayload, ProviderError, RemoteVaultProvider, VaultItem, VaultProvider,
 };
 pub use state::{MobileState, NoteEntry, ViewMode};
+
+/// Retorna o nome do pacote mobile
+pub fn package_name() -> &'static str {
+    env!("CARGO_PKG_NAME")
+}
