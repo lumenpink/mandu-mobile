@@ -141,4 +141,3 @@ fn test_forgejo_workflow_container_credentials() {
         "ci.yml deve usar GAMBI_2LP_IN_TOKEN para autenticar contêineres"
     );
 }
-
