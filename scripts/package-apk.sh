@@ -7,7 +7,11 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-CRATE_DIR="$REPO_ROOT/crates/mandu-mobile"
+if [ -d "$REPO_ROOT/crates/mandu-mobile" ]; then
+    CRATE_DIR="$REPO_ROOT/crates/mandu-mobile"
+else
+    CRATE_DIR="$REPO_ROOT"
+fi
 DIST_DIR="$REPO_ROOT/dist/android"
 FINAL_APK="$DIST_DIR/mandu.apk"
 FASTLANE_DIR="$REPO_ROOT/fastlane/metadata/android/in.twolp.mandu"
@@ -87,7 +91,7 @@ if command -v dx >/dev/null 2>&1 && [ -d "$CRATE_DIR" ]; then
     # Desativa sccache instavel caso RUSTC_WRAPPER aponte para sccache
     export RUSTC_WRAPPER=""
     (cd "$CRATE_DIR" && dx build --platform android --release) || echo "Aviso: dx build reportou avisos"
-    DX_APK="$(find "$REPO_ROOT/target/dx" -name "*.apk" 2>/dev/null | head -n 1 || true)"
+    DX_APK="$(find "$REPO_ROOT/target" "$CRATE_DIR/target" "$REPO_ROOT/dist" -name "*.apk" 2>/dev/null | head -n 1 || true)"
     if [ -n "$DX_APK" ] && [ -f "$DX_APK" ]; then
         cp "$DX_APK" "$FINAL_APK"
         BUILT_WITH_DX=true

@@ -25,6 +25,9 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: gambi.2lp.in/lumen/gost-ci-cross:latest
+      credentials:
+        username: lumen
+        password: ${{ secrets.GAMBI_2LP_IN_TOKEN }}
     env:
       CARGO_BUILD_JOBS: "2"
       CARGO_PROFILE_DEV_DEBUG: "1"
@@ -67,6 +70,9 @@ jobs:
     if: success() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     container:
       image: gambi.2lp.in/lumen/gost-ci-android:latest
+      credentials:
+        username: lumen
+        password: ${{ secrets.GAMBI_2LP_IN_TOKEN }}
     env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
