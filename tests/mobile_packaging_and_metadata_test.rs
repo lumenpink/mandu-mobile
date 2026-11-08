@@ -112,3 +112,33 @@ fn test_mobile_package_name_and_standalone() {
 fn test_package_name_helper() {
     assert_eq!(mandu_mobile::package_name(), "mandu-mobile");
 }
+
+#[test]
+fn test_package_apk_script_standalone_root_resolution() {
+    let root = repo_root();
+    let script_path = root.join("scripts/package-apk.sh");
+    let script_content = fs::read_to_string(&script_path).expect("ler script");
+
+    assert!(
+        script_content.contains("CRATE_DIR=\"$REPO_ROOT\"")
+            || script_content.contains("CRATE_DIR=$REPO_ROOT"),
+        "Script deve resolver CRATE_DIR para REPO_ROOT no modo standalone"
+    );
+}
+
+#[test]
+fn test_forgejo_workflow_container_credentials() {
+    let root = repo_root();
+    let ci_path = root.join(".forgejo/workflows/ci.yml");
+    let ci_content = fs::read_to_string(&ci_path).expect("ler ci.yml");
+
+    assert!(
+        ci_content.contains("credentials:"),
+        "ci.yml deve conter bloco credentials sob container"
+    );
+    assert!(
+        ci_content.contains("secrets.GAMBI_2LP_IN_TOKEN"),
+        "ci.yml deve usar GAMBI_2LP_IN_TOKEN para autenticar contêineres"
+    );
+}
+
