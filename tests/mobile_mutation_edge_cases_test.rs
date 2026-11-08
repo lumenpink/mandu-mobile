@@ -115,3 +115,14 @@ fn test_mutation_markdown_tables_and_joaju_blocks_html() {
     assert!(html.contains("<th>A</th>"));
     assert!(html.contains("joaju-table"));
 }
+
+#[test]
+fn test_mutation_packaging_script_handles_both_monorepo_and_standalone() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let script_path = root.join("scripts/package-apk.sh");
+    let content = fs::read_to_string(&script_path).expect("read script");
+
+    assert!(content.contains("if [ -d \"$REPO_ROOT/crates/mandu-mobile\" ]; then"));
+    assert!(content.contains("CRATE_DIR=\"$REPO_ROOT\""));
+}
+
