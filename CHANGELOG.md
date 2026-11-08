@@ -7,5 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Resolução do caminho da raiz do repositório em `scripts/package-apk.sh` no modo standalone.
+- Injeção de credenciais explícitas de contêiner no fluxo de CI do Forgejo Actions.
+
 ### Added
 - Inicialização do repositório em conformidade com o padrão GOST.
