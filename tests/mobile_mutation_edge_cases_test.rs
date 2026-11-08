@@ -125,4 +125,3 @@ fn test_mutation_packaging_script_handles_both_monorepo_and_standalone() {
     assert!(content.contains("if [ -d \"$REPO_ROOT/crates/mandu-mobile\" ]; then"));
     assert!(content.contains("CRATE_DIR=\"$REPO_ROOT\""));
 }
-
