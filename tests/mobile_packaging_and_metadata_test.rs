@@ -141,3 +141,37 @@ fn test_forgejo_workflow_container_credentials() {
         "ci.yml deve usar GAMBI_2LP_IN_TOKEN para autenticar contêineres"
     );
 }
+
+#[test]
+fn test_package_apk_multi_architecture_targets() {
+    let root = repo_root();
+    let script_path = root.join("scripts/package-apk.sh");
+    let script_content = fs::read_to_string(&script_path).expect("ler script");
+
+    assert!(
+        script_content.contains("aarch64-linux-android"),
+        "Script deve compilar para arquitetura aarch64-linux-android"
+    );
+    assert!(
+        script_content.contains("x86_64-linux-android"),
+        "Script deve compilar para arquitetura x86_64-linux-android"
+    );
+}
+
+#[test]
+fn test_package_apk_application_id_and_legacy_packaging() {
+    let root = repo_root();
+    let script_path = root.join("scripts/package-apk.sh");
+    let script_content = fs::read_to_string(&script_path).expect("ler script");
+
+    assert!(
+        script_content.contains("applicationId = \\\"in.twolp.mandu\\\"")
+            || script_content.contains("applicationId = \"in.twolp.mandu\""),
+        "Script deve injetar applicationId = in.twolp.mandu"
+    );
+    assert!(
+        script_content.contains("useLegacyPackaging = true"),
+        "Script deve habilitar useLegacyPackaging para carregar bibliotecas nativas"
+    );
+}
+
