@@ -174,4 +174,3 @@ fn test_package_apk_application_id_and_legacy_packaging() {
         "Script deve habilitar useLegacyPackaging para carregar bibliotecas nativas"
     );
 }
-
