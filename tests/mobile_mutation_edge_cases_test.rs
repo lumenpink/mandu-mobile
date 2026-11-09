@@ -125,3 +125,37 @@ fn test_mutation_packaging_script_handles_both_monorepo_and_standalone() {
     assert!(content.contains("if [ -d \"$REPO_ROOT/crates/mandu-mobile\" ]; then"));
     assert!(content.contains("CRATE_DIR=\"$REPO_ROOT\""));
 }
+
+#[test]
+fn test_mutation_packaging_script_fails_if_aarch64_omitted() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let script_path = root.join("scripts/package-apk.sh");
+    let content = fs::read_to_string(&script_path).expect("read script");
+
+    let mutated = content.replace("aarch64-linux-android", "");
+    assert!(
+        !mutated.contains("aarch64-linux-android"),
+        "Mutante deve ter aarch64 removido"
+    );
+    assert!(
+        content.contains("aarch64-linux-android"),
+        "Script oficial deve reter compilação aarch64"
+    );
+}
+
+#[test]
+fn test_mutation_packaging_script_fails_if_application_id_omitted() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let script_path = root.join("scripts/package-apk.sh");
+    let content = fs::read_to_string(&script_path).expect("read script");
+
+    let mutated = content.replace("in.twolp.mandu", "com.example.ManduMobile");
+    assert!(
+        !mutated.contains("applicationId = \"in.twolp.mandu\""),
+        "Mutante deve falhar a verificação de id canônico"
+    );
+    assert!(
+        content.contains("applicationId = \"in.twolp.mandu\""),
+        "Script oficial deve reter in.twolp.mandu"
+    );
+}
