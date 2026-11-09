@@ -51,9 +51,14 @@ APP_VERSION="0.1.0-dev.1"
 if [[ -f "$REPO_ROOT/VERSION" ]]; then
     APP_VERSION="$(cat "$REPO_ROOT/VERSION" | tr -d '[:space:]')"
 fi
-echo "-> Versao canonica CCCP: $APP_VERSION"
+VERSION_CODE="$(date +%y%m%d%H)"
+echo "-> Versao canonica CCCP: $APP_VERSION (versionCode: $VERSION_CODE)"
 
 # 0.1 Autodeteccao de toolchains do Android (SDK e NDK)
+if [ -z "${JAVA_HOME:-}" ] && [ -d "/usr/lib/jvm/java-17-openjdk-amd64" ]; then
+    export JAVA_HOME="/usr/lib/jvm/java-17-openjdk-amd64"
+fi
+
 if [ -z "${ANDROID_HOME:-}" ]; then
     if [ -d "/opt/android-sdk" ]; then
         export ANDROID_HOME="/opt/android-sdk"
@@ -77,6 +82,17 @@ if [ -z "${ANDROID_NDK_HOME:-}" ]; then
     fi
 fi
 
+export NDK_HOME="${NDK_HOME:-${ANDROID_NDK_HOME:-}}"
+
+if [ -n "${ANDROID_NDK_HOME:-}" ] && [ -d "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin" ]; then
+    export PATH="${JAVA_HOME:+$JAVA_HOME/bin:}${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin:${PATH}"
+fi
+
+LLVM_STRIP="llvm-strip"
+if [ -n "${ANDROID_NDK_HOME:-}" ] && [ -x "${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip" ]; then
+    LLVM_STRIP="${ANDROID_NDK_HOME}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-strip"
+fi
+
 if [ -n "${ANDROID_HOME:-}" ]; then
     echo "-> ANDROID_HOME: $ANDROID_HOME"
 fi
@@ -84,18 +100,98 @@ if [ -n "${ANDROID_NDK_HOME:-}" ]; then
     echo "-> ANDROID_NDK_HOME: $ANDROID_NDK_HOME"
 fi
 
-# 1. Compilacao do APK via Dioxus CLI (dx)
+# 1. Compilacao multi-alvo (aarch64 e x86_64) via Dioxus CLI (dx)
 BUILT_WITH_DX=false
+export RUSTC_WRAPPER=""
+export CARGO_INCREMENTAL="0"
+
 if command -v dx >/dev/null 2>&1 && [ -d "$CRATE_DIR" ]; then
-    echo "-> Compilando APK via Dioxus CLI..."
-    # Desativa sccache instavel caso RUSTC_WRAPPER aponte para sccache
-    export RUSTC_WRAPPER=""
-    (cd "$CRATE_DIR" && dx build --platform android --release) || echo "Aviso: dx build reportou avisos"
-    DX_APK="$(find "$REPO_ROOT/target" "$CRATE_DIR/target" "$REPO_ROOT/dist" -name "*.apk" 2>/dev/null | head -n 1 || true)"
-    if [ -n "$DX_APK" ] && [ -f "$DX_APK" ]; then
-        cp "$DX_APK" "$FINAL_APK"
-        BUILT_WITH_DX=true
-        echo "✓ APK gerado via Dioxus CLI: $FINAL_APK"
+    echo "-> Compilando alvos Android via Dioxus CLI..."
+
+    # Compilar aarch64 (ARM64 para dispositivos móveis)
+    if rustup target list 2>/dev/null | grep -q 'aarch64-linux-android (installed)'; then
+        echo "  -> Compilando alvo nativo: aarch64-linux-android..."
+        (cd "$CRATE_DIR" && dx build --android --renderer webview --release --target aarch64-linux-android) || echo "Aviso: dx build aarch64 reportou avisos"
+    fi
+
+    # Compilar x86_64 (emuladores e desktops)
+    if rustup target list 2>/dev/null | grep -q 'x86_64-linux-android (installed)'; then
+        echo "  -> Compilando alvo nativo: x86_64-linux-android..."
+        (cd "$CRATE_DIR" && dx build --android --renderer webview --release --target x86_64-linux-android) || echo "Aviso: dx build x86_64 reportou avisos"
+    fi
+
+    # Localizar o projeto Android gerado pelo Dioxus
+    GRADLE_PROJECT_DIR="$(find "$REPO_ROOT/target" "$CRATE_DIR/target" -type d -path "*/android/app" 2>/dev/null | head -n 1 || true)"
+
+    if [ -n "$GRADLE_PROJECT_DIR" ] && [ -d "$GRADLE_PROJECT_DIR" ]; then
+        echo "-> Projeto Gradle Dioxus detectado em $GRADLE_PROJECT_DIR"
+
+        # Strip de bibliotecas JNI se llvm-strip disponível
+        if command -v "$LLVM_STRIP" >/dev/null 2>&1; then
+            echo "-> Otimizando bibliotecas nativas compartilhadas (llvm-strip)..."
+            find "$GRADLE_PROJECT_DIR" -type f -name "*.so" -exec "$LLVM_STRIP" --strip-all {} + 2>/dev/null || true
+        fi
+
+        # Configurar build.gradle.kts para in.twolp.mandu e useLegacyPackaging
+        GRADLE_BUILD_KTS="$(find "$GRADLE_PROJECT_DIR" -name "build.gradle.kts" 2>/dev/null | head -n 1 || true)"
+        if [ -n "$GRADLE_BUILD_KTS" ] && [ -f "$GRADLE_BUILD_KTS" ]; then
+            echo "-> Ajustando identificador e versionamento em $GRADLE_BUILD_KTS..."
+            sed -i 's/applicationId = ".*"/applicationId = "in.twolp.mandu"/g' "$GRADLE_BUILD_KTS"
+            sed -i "s/versionCode = [0-9]\+/versionCode = $VERSION_CODE/g" "$GRADLE_BUILD_KTS"
+            sed -i "s/versionName = \".*\"/versionName = \"$APP_VERSION\"/g" "$GRADLE_BUILD_KTS"
+
+            # Injetar useLegacyPackaging se não estiver presente
+            if ! grep -q "useLegacyPackaging = true" "$GRADLE_BUILD_KTS"; then
+                python3 -c "
+path = '$GRADLE_BUILD_KTS'
+with open(path, 'r') as f:
+    content = f.read()
+
+old_block = '''            packaging {
+                jniLibs.keepDebugSymbols.add(\"*/arm64-v8a/*.so\")
+                jniLibs.keepDebugSymbols.add(\"*/armeabi-v7a/*.so\")
+                jniLibs.keepDebugSymbols.add(\"*/x86/*.so\")
+                jniLibs.keepDebugSymbols.add(\"*/x86_64/*.so\")
+            }'''
+new_block = '''            packaging {
+                jniLibs {
+                    useLegacyPackaging = true
+                }
+            }'''
+if old_block in content:
+    content = content.replace(old_block, new_block)
+else:
+    # Fallback se a estrutura for ligeiramente diferente
+    content = content.replace('packaging {', 'packaging {\n                jniLibs {\n                    useLegacyPackaging = true\n                }')
+with open(path, 'w') as f:
+    f.write(content)
+" 2>/dev/null || true
+            fi
+        fi
+
+        # Compilar APK multi-arch via Gradle Wrapper
+        if [ -x "$GRADLE_PROJECT_DIR/gradlew" ]; then
+            echo "-> Montando APK multi-arch via Gradle Wrapper..."
+            (cd "$GRADLE_PROJECT_DIR" && (./gradlew assembleRelease || ./gradlew assembleDebug)) || echo "Aviso: gradlew reportou avisos"
+        fi
+
+        # Localizar o APK gerado mais recente
+        GEN_APK="$(find "$GRADLE_PROJECT_DIR" -type f -name "*.apk" ! -name "*unaligned*" 2>/dev/null | head -n 1 || true)"
+        if [ -n "$GEN_APK" ] && [ -f "$GEN_APK" ]; then
+            cp "$GEN_APK" "$FINAL_APK"
+            BUILT_WITH_DX=true
+            echo "✓ APK multi-arch gerado com sucesso: $FINAL_APK"
+        fi
+    fi
+
+    # Fallback para APK localizado em target/dist caso gradlew já tenha gerado
+    if [ "$BUILT_WITH_DX" = false ]; then
+        DX_APK="$(find "$REPO_ROOT/target" "$CRATE_DIR/target" "$REPO_ROOT/dist" -name "*.apk" 2>/dev/null | head -n 1 || true)"
+        if [ -n "$DX_APK" ] && [ -f "$DX_APK" ]; then
+            cp "$DX_APK" "$FINAL_APK"
+            BUILT_WITH_DX=true
+            echo "✓ APK gerado via Dioxus: $FINAL_APK"
+        fi
     fi
 fi
 
