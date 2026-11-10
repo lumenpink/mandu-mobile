@@ -235,6 +235,11 @@ fi
 echo "✓ Validacao de tamanho aprovada: $APK_SIZE bytes (>= 1MB)"
 
 # 2. Assinatura do APK com chave oficial in_twolp
+# Nota de arquitetura (Natasha):
+# O Android exige assinatura v2/v3 válida para permitir instalação e atualizações via Pratilera.
+# As credenciais oficiais residem em in_twolp_release.properties ou variáveis de ambiente.
+# Qualquer falha de assinatura deve abortar imediatamente o build (fail-fast) para evitar
+# que binários não instaláveis sejam enviados à CDN ou publicados no índice da loja.
 KEYSTORE_PATH="${MANDU_KEYSTORE_PATH:-}"
 if [ -z "$KEYSTORE_PATH" ]; then
     for k in "$HOME/.android/in_twolp_release.keystore" "/root/.android/in_twolp_release.keystore"; do
