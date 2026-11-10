@@ -180,7 +180,7 @@ with open(path, 'w') as f:
         done < <(find "$REPO_ROOT/target" "$CRATE_DIR/target" -name "AndroidManifest.xml" 2>/dev/null)
 
 
-        # Limpar APKs residuais em target antes de montar release
+        # Limpar APKs residuais em target antes de montar release oficial
         find "$GRADLE_PROJECT_DIR" -type f -name "*.apk" -delete 2>/dev/null || true
 
         # Compilar APK multi-arch via Gradle Wrapper
