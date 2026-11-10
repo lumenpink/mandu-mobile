@@ -180,14 +180,20 @@ with open(path, 'w') as f:
         done < <(find "$REPO_ROOT/target" "$CRATE_DIR/target" -name "AndroidManifest.xml" 2>/dev/null)
 
 
+        # Limpar APKs residuais em target antes de montar release
+        find "$GRADLE_PROJECT_DIR" -type f -name "*.apk" -delete 2>/dev/null || true
+
         # Compilar APK multi-arch via Gradle Wrapper
         if [ -x "$GRADLE_PROJECT_DIR/gradlew" ]; then
             echo "-> Montando APK multi-arch via Gradle Wrapper..."
             (cd "$GRADLE_PROJECT_DIR" && (./gradlew assembleRelease || ./gradlew assembleDebug)) || echo "Aviso: gradlew reportou avisos"
         fi
 
-        # Localizar o APK gerado mais recente
-        GEN_APK="$(find "$GRADLE_PROJECT_DIR" -type f -name "*.apk" ! -name "*unaligned*" 2>/dev/null | head -n 1 || true)"
+        # Localizar o APK gerado mais recente (priorizando release)
+        GEN_APK="$(find "$GRADLE_PROJECT_DIR" -type f -name "*release*.apk" ! -name "*unaligned*" 2>/dev/null | head -n 1 || true)"
+        if [ -z "$GEN_APK" ]; then
+            GEN_APK="$(find "$GRADLE_PROJECT_DIR" -type f -name "*.apk" ! -name "*unaligned*" 2>/dev/null | head -n 1 || true)"
+        fi
         if [ -n "$GEN_APK" ] && [ -f "$GEN_APK" ]; then
             cp "$GEN_APK" "$FINAL_APK"
             BUILT_WITH_DX=true
@@ -241,6 +247,22 @@ if [ -n "$KEYSTORE_PATH" ] && [ -f "$KEYSTORE_PATH" ] && [ -n "$APKSIGNER_CMD" ]
     "$APKSIGNER_CMD" verify "$FINAL_APK" && echo "✓ Assinatura verificada com sucesso!"
 else
     echo "-> Keystore oficial nao encontrada ou apksigner ausente; mantendo pacote original."
+fi
+
+# 2.1 Validacao estrita de integridade e package name (in.twolp.mandu)
+AAPT_CMD="$(command -v aapt || true)"
+if [ -z "$AAPT_CMD" ] && [ -x "/opt/android-sdk/build-tools/34.0.0/aapt" ]; then
+    AAPT_CMD="/opt/android-sdk/build-tools/34.0.0/aapt"
+fi
+if [ -n "$AAPT_CMD" ] && [ -x "$AAPT_CMD" ]; then
+    echo "-> Verificando integridade e package name com aapt..."
+    DUMP_OUT="$("$AAPT_CMD" dump badging "$FINAL_APK" 2>/dev/null || true)"
+    if echo "$DUMP_OUT" | grep -q "package: name='in.twolp.mandu'"; then
+        echo "✓ Asserção de pacote aprovada: in.twolp.mandu"
+    else
+        echo "ERRO: O APK gerado não possui o pacote in.twolp.mandu! Encontrado: $(echo "$DUMP_OUT" | grep "package:" | head -n 1)" >&2
+        exit 1
+    fi
 fi
 
 # 3. Sincronizacao com a Pratilera (Banca)

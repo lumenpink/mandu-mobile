@@ -210,7 +210,7 @@ fn test_package_apk_release_artifact_selection_and_cleanup() {
         "Script deve priorizar o APK de release gerado"
     );
     assert!(
-        script_content.contains("in.twolp.mandu") && script_content.contains("aapt dump badging"),
+        script_content.contains("in.twolp.mandu") && script_content.contains("dump badging"),
         "Script deve validar o package name no APK final via aapt dump badging"
     );
 }

@@ -4,8 +4,11 @@ default_platform = "mobile"
 out_dir = "dist"
 asset_dir = "assets"
 
+[bundle]
+identifier = "in.twolp.mandu"
+
 [android]
 app_title = "Mandu"
-package = "in.twolp.mandu"
+identifier = "in.twolp.mandu"
 min_sdk = 26
 target_sdk = 34
