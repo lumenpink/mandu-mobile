@@ -251,9 +251,54 @@ if [ -z "$APKSIGNER_CMD" ] && [ -x "/opt/android-sdk/build-tools/34.0.0/apksigne
 fi
 
 if [ -n "$KEYSTORE_PATH" ] && [ -f "$KEYSTORE_PATH" ] && [ -n "$APKSIGNER_CMD" ]; then
-    echo "-> Assinando APK com in_twolp_release.keystore..."
-    "$APKSIGNER_CMD" sign --ks "$KEYSTORE_PATH" --ks-pass "pass:in_twolp" "$FINAL_APK" 2>/dev/null || echo "Aviso: apksigner executado com avisos."
-    "$APKSIGNER_CMD" verify "$FINAL_APK" && echo "✓ Assinatura verificada com sucesso!"
+    echo "-> Keystore oficial detectada em: $KEYSTORE_PATH"
+
+    # Buscar arquivo de propriedades da keystore
+    KEYSTORE_DIR="$(dirname "$KEYSTORE_PATH")"
+    PROPS_FILE="${MANDU_KEYSTORE_PROPERTIES:-}"
+    if [ -z "$PROPS_FILE" ]; then
+        for p in "$KEYSTORE_DIR/in_twolp_release.properties" "$HOME/.android/in_twolp_release.properties" "/root/.android/in_twolp_release.properties"; do
+            if [ -f "$p" ]; then
+                PROPS_FILE="$p"
+                break
+            fi
+        done
+    fi
+
+    STORE_PASS="${MANDU_KEYSTORE_PASS:-}"
+    KEY_ALIAS="${MANDU_KEY_ALIAS:-}"
+    KEY_PASS="${MANDU_KEY_PASS:-}"
+
+    if [ -n "$PROPS_FILE" ] && [ -f "$PROPS_FILE" ]; then
+        echo "   -> Carregando configuracoes de: $PROPS_FILE"
+        [ -z "$STORE_PASS" ] && STORE_PASS="$(grep '^storePassword=' "$PROPS_FILE" | cut -d'=' -f2- | tr -d '\r\n')"
+        [ -z "$KEY_ALIAS" ] && KEY_ALIAS="$(grep '^keyAlias=' "$PROPS_FILE" | cut -d'=' -f2- | tr -d '\r\n')"
+        [ -z "$KEY_PASS" ] && KEY_PASS="$(grep '^keyPassword=' "$PROPS_FILE" | cut -d'=' -f2- | tr -d '\r\n')"
+    fi
+
+    # Fallback seguro caso propriedades não especifiquem senhas alternativas
+    [ -z "$STORE_PASS" ] && STORE_PASS="in_twolp"
+    [ -z "$KEY_ALIAS" ] && KEY_ALIAS="in_twolp"
+    [ -z "$KEY_PASS" ] && KEY_PASS="$STORE_PASS"
+
+    echo "-> Assinando APK com in_twolp_release.keystore (alias: $KEY_ALIAS)..."
+    "$APKSIGNER_CMD" sign \
+        --ks "$KEYSTORE_PATH" \
+        --ks-pass "pass:$STORE_PASS" \
+        --ks-key-alias "$KEY_ALIAS" \
+        --key-pass "pass:$KEY_PASS" \
+        "$FINAL_APK" || {
+            echo "ERRO: Falha ao executar apksigner sign!" >&2
+            exit 1
+        }
+
+    echo "-> Verificando assinatura do APK..."
+    if "$APKSIGNER_CMD" verify --verbose "$FINAL_APK"; then
+        echo "✓ Assinatura verificada com sucesso!"
+    else
+        echo "ERRO: Falha na verificacao de assinatura do APK gerado!" >&2
+        exit 1
+    fi
 else
     echo "-> Keystore oficial nao encontrada ou apksigner ausente; mantendo pacote original."
 fi
