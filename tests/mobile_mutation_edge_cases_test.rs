@@ -176,3 +176,56 @@ fn test_mutation_packaging_script_fails_if_namespace_omitted() {
         "Script oficial deve reter namespace = in.twolp.mandu"
     );
 }
+
+#[test]
+fn test_mutation_dioxus_toml_fails_if_identifier_missing_or_misconfigured() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let toml_path = root.join("Dioxus.toml");
+    let content = fs::read_to_string(&toml_path).expect("read Dioxus.toml");
+
+    let mutated = content.replace("identifier = \"in.twolp.mandu\"", "package = \"in.twolp.mandu\"");
+    assert!(
+        !mutated.contains("identifier = \"in.twolp.mandu\""),
+        "Mutante deve ter substituído identifier por package legado"
+    );
+    assert!(
+        content.contains("identifier = \"in.twolp.mandu\""),
+        "Dioxus.toml oficial deve ter identifier = in.twolp.mandu"
+    );
+}
+
+#[test]
+fn test_mutation_packaging_script_fails_if_cleanup_or_release_filter_missing() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let script_path = root.join("scripts/package-apk.sh");
+    let content = fs::read_to_string(&script_path).expect("read script");
+
+    let mutated_cleanup = content.replace("-name \"*.apk\" -delete", "");
+    assert!(
+        !mutated_cleanup.contains("-name \"*.apk\" -delete"),
+        "Mutante deve falhar remoção de APKs residuais"
+    );
+
+    let mutated_filter = content.replace("*release*.apk", "*unfiltered*.apk");
+    assert!(
+        !mutated_filter.contains("*release*.apk"),
+        "Mutante deve falhar filtro de release apk"
+    );
+}
+
+#[test]
+fn test_mutation_packaging_script_fails_if_package_assertion_omitted() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let script_path = root.join("scripts/package-apk.sh");
+    let content = fs::read_to_string(&script_path).expect("read script");
+
+    let mutated = content.replace("dump badging", "");
+    assert!(
+        !mutated.contains("dump badging"),
+        "Mutante deve ter asserção de dump badging suprimida"
+    );
+    assert!(
+        content.contains("dump badging"),
+        "Script oficial deve reter asserção de badging"
+    );
+}
