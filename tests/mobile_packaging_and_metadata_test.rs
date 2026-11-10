@@ -248,3 +248,33 @@ fn test_package_apk_script_escapes_kotlin_keywords() {
         "Script deve escapar a palavra reservada `in` nos arquivos Kotlin"
     );
 }
+
+#[test]
+fn test_package_apk_script_keystore_properties_and_strict_verification() {
+    let root = repo_root();
+    let script_path = root.join("scripts/package-apk.sh");
+    let script_content = fs::read_to_string(&script_path).expect("ler script");
+
+    assert!(
+        script_content.contains("in_twolp_release.properties"),
+        "Script deve detectar in_twolp_release.properties"
+    );
+    assert!(
+        script_content.contains("storePassword") && script_content.contains("keyAlias"),
+        "Script deve extrair storePassword e keyAlias do arquivo de propriedades"
+    );
+    assert!(
+        script_content.contains("--ks-key-alias"),
+        "Script deve fornecer --ks-key-alias ao apksigner sign"
+    );
+    assert!(
+        script_content.contains("--key-pass"),
+        "Script deve fornecer --key-pass ao apksigner sign"
+    );
+    assert!(
+        script_content.contains("Falha na verificação de assinatura")
+            || script_content.contains("ERRO: Falha na verificacao de assinatura"),
+        "Script deve emitir erro descritivo e falhar caso apksigner verify rejeite o APK"
+    );
+}
+
