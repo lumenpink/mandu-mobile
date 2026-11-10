@@ -308,4 +308,3 @@ fn test_mutation_packaging_script_fails_if_strict_signature_verification_omitted
         "Script deve conter saídas com status de erro (exit 1)"
     );
 }
-

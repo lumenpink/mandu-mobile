@@ -277,4 +277,3 @@ fn test_package_apk_script_keystore_properties_and_strict_verification() {
         "Script deve emitir erro descritivo e falhar caso apksigner verify rejeite o APK"
     );
 }
-
