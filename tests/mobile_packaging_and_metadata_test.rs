@@ -174,3 +174,21 @@ fn test_package_apk_application_id_and_legacy_packaging() {
         "Script deve habilitar useLegacyPackaging para carregar bibliotecas nativas"
     );
 }
+
+#[test]
+fn test_package_apk_manifest_and_all_gradle_files_update() {
+    let root = repo_root();
+    let script_path = root.join("scripts/package-apk.sh");
+    let script_content = fs::read_to_string(&script_path).expect("ler script");
+
+    assert!(
+        script_content.contains("namespace = \\\"in.twolp.mandu\\\"")
+            || script_content.contains("namespace = \"in.twolp.mandu\""),
+        "Script deve configurar namespace = in.twolp.mandu"
+    );
+    assert!(
+        script_content.contains("AndroidManifest.xml"),
+        "Script deve inspecionar e atualizar AndroidManifest.xml"
+    );
+}
+
