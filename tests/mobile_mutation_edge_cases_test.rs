@@ -159,3 +159,21 @@ fn test_mutation_packaging_script_fails_if_application_id_omitted() {
         "Script oficial deve reter in.twolp.mandu"
     );
 }
+
+#[test]
+fn test_mutation_packaging_script_fails_if_namespace_omitted() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let script_path = root.join("scripts/package-apk.sh");
+    let content = fs::read_to_string(&script_path).expect("read script");
+
+    let mutated = content.replace("namespace = \"in.twolp.mandu\"", "");
+    assert!(
+        !mutated.contains("namespace = \"in.twolp.mandu\""),
+        "Mutante deve falhar a verificação de namespace"
+    );
+    assert!(
+        content.contains("namespace = \"in.twolp.mandu\""),
+        "Script oficial deve reter namespace = in.twolp.mandu"
+    );
+}
+
