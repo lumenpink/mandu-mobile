@@ -232,3 +232,37 @@ fn test_mutation_packaging_script_fails_if_package_assertion_omitted() {
         "Script oficial deve reter asserção de badging"
     );
 }
+
+#[test]
+fn test_mutation_main_activity_fails_if_escape_omitted() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let kt_path = root.join("android/MainActivity.kt");
+    let content = fs::read_to_string(&kt_path).expect("read MainActivity.kt");
+
+    let mutated = content.replace("`in`.twolp.mandu", "in.twolp.mandu");
+    assert!(
+        !mutated.contains("`in`.twolp.mandu"),
+        "Mutante deve remover o escape de keyword"
+    );
+    assert!(
+        content.contains("`in`.twolp.mandu"),
+        "MainActivity.kt oficial deve manter o escape em crases"
+    );
+}
+
+#[test]
+fn test_mutation_packaging_script_fails_if_kotlin_escaping_omitted() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let script_path = root.join("scripts/package-apk.sh");
+    let content = fs::read_to_string(&script_path).expect("read script");
+
+    let mutated = content.replace("`in`.twolp.mandu", "in.twolp.mandu");
+    assert!(
+        !mutated.contains("`in`.twolp.mandu"),
+        "Mutante deve ter substituído o escape por versão sem crases"
+    );
+    assert!(
+        content.contains("`in`.twolp.mandu"),
+        "Script oficial deve reter escape de keywords Kotlin"
+    );
+}
