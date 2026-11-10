@@ -73,7 +73,10 @@ fn test_mandu_mobile_crate_manifests_and_standalone() {
         "Dioxus.toml deve existir na raiz do mandu-mobile"
     );
     let dioxus_toml = fs::read_to_string(&dioxus_toml_path).expect("ler Dioxus.toml");
-    assert!(dioxus_toml.contains("package = \"in.twolp.mandu\""));
+    assert!(
+        dioxus_toml.contains("identifier = \"in.twolp.mandu\""),
+        "Dioxus.toml deve declarar identifier = 'in.twolp.mandu' conforme schema 0.7"
+    );
 }
 
 #[test]
@@ -189,5 +192,25 @@ fn test_package_apk_manifest_and_all_gradle_files_update() {
     assert!(
         script_content.contains("AndroidManifest.xml"),
         "Script deve inspecionar e atualizar AndroidManifest.xml"
+    );
+}
+
+#[test]
+fn test_package_apk_release_artifact_selection_and_cleanup() {
+    let root = repo_root();
+    let script_path = root.join("scripts/package-apk.sh");
+    let script_content = fs::read_to_string(&script_path).expect("ler script");
+
+    assert!(
+        script_content.contains("-name \"*.apk\" -delete"),
+        "Script deve remover APKs residuais em target antes de montar release"
+    );
+    assert!(
+        script_content.contains("*release*.apk"),
+        "Script deve priorizar o APK de release gerado"
+    );
+    assert!(
+        script_content.contains("in.twolp.mandu") && script_content.contains("aapt dump badging"),
+        "Script deve validar o package name no APK final via aapt dump badging"
     );
 }
