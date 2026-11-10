@@ -176,4 +176,3 @@ fn test_mutation_packaging_script_fails_if_namespace_omitted() {
         "Script oficial deve reter namespace = in.twolp.mandu"
     );
 }
-
