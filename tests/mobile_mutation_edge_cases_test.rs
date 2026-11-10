@@ -266,3 +266,46 @@ fn test_mutation_packaging_script_fails_if_kotlin_escaping_omitted() {
         "Script oficial deve reter escape de keywords Kotlin"
     );
 }
+
+#[test]
+fn test_mutation_packaging_script_fails_if_properties_reading_omitted() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let script_path = root.join("scripts/package-apk.sh");
+    let content = fs::read_to_string(&script_path).expect("read script");
+
+    let mutated = content.replace("in_twolp_release.properties", "dummy.properties");
+    assert!(
+        !mutated.contains("in_twolp_release.properties"),
+        "Mutante deve ter substituído in_twolp_release.properties"
+    );
+    assert!(
+        content.contains("in_twolp_release.properties"),
+        "Script oficial deve detectar in_twolp_release.properties"
+    );
+    assert!(
+        content.contains("--ks-key-alias"),
+        "Script oficial deve usar --ks-key-alias"
+    );
+}
+
+#[test]
+fn test_mutation_packaging_script_fails_if_strict_signature_verification_omitted() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let script_path = root.join("scripts/package-apk.sh");
+    let content = fs::read_to_string(&script_path).expect("read script");
+
+    let mutated = content.replace("Falha na verificacao de assinatura", "Sucesso ignorado");
+    assert!(
+        !mutated.contains("Falha na verificacao de assinatura"),
+        "Mutante deve remover o fail-fast da verificação de assinatura"
+    );
+    assert!(
+        content.contains("verify") && content.contains("Falha na verificacao de assinatura"),
+        "Script oficial deve executar verificação de assinatura e abortar em caso de erro"
+    );
+    assert!(
+        content.contains("exit 1"),
+        "Script deve conter saídas com status de erro (exit 1)"
+    );
+}
+
