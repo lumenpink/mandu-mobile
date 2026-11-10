@@ -191,4 +191,3 @@ fn test_package_apk_manifest_and_all_gradle_files_update() {
         "Script deve inspecionar e atualizar AndroidManifest.xml"
     );
 }
-
