@@ -179,6 +179,15 @@ with open(path, 'w') as f:
             sed -i 's/package="com\.example\.[^"]*"/package="in.twolp.mandu"/g' "$manifest_file"
         done < <(find "$REPO_ROOT/target" "$CRATE_DIR/target" -name "AndroidManifest.xml" 2>/dev/null)
 
+        # Ajustar referências e escape de palavras reservadas em arquivos Kotlin (.kt)
+        echo "-> Ajustando escape de palavras reservadas em arquivos Kotlin (.kt)..."
+        while IFS= read -r kt_file; do
+            [ -f "$kt_file" ] || continue
+            echo "   Configurando Kotlin: $kt_file"
+            sed -i 's/\bin\.twolp\.mandu/`in`.twolp.mandu/g' "$kt_file"
+            sed -i 's/BuildConfig = in\./BuildConfig = `in`./g' "$kt_file"
+        done < <(find "$REPO_ROOT/target" "$CRATE_DIR/target" -name "*.kt" 2>/dev/null)
+
 
         # Limpar APKs residuais em target antes de montar release oficial
         find "$GRADLE_PROJECT_DIR" -type f -name "*.apk" -delete 2>/dev/null || true

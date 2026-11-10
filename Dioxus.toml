@@ -3,6 +3,7 @@ name = "mandu-mobile"
 default_platform = "mobile"
 out_dir = "dist"
 asset_dir = "assets"
+android_main_activity = "android/MainActivity.kt"
 
 [bundle]
 identifier = "in.twolp.mandu"
