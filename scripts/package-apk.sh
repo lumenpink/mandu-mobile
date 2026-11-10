@@ -132,18 +132,20 @@ if command -v dx >/dev/null 2>&1 && [ -d "$CRATE_DIR" ]; then
             find "$GRADLE_PROJECT_DIR" -type f -name "*.so" -exec "$LLVM_STRIP" --strip-all {} + 2>/dev/null || true
         fi
 
-        # Configurar build.gradle.kts para in.twolp.mandu e useLegacyPackaging
-        GRADLE_BUILD_KTS="$(find "$GRADLE_PROJECT_DIR" -name "build.gradle.kts" 2>/dev/null | head -n 1 || true)"
-        if [ -n "$GRADLE_BUILD_KTS" ] && [ -f "$GRADLE_BUILD_KTS" ]; then
-            echo "-> Ajustando identificador e versionamento em $GRADLE_BUILD_KTS..."
-            sed -i 's/applicationId = ".*"/applicationId = "in.twolp.mandu"/g' "$GRADLE_BUILD_KTS"
-            sed -i "s/versionCode = [0-9]\+/versionCode = $VERSION_CODE/g" "$GRADLE_BUILD_KTS"
-            sed -i "s/versionName = \".*\"/versionName = \"$APP_VERSION\"/g" "$GRADLE_BUILD_KTS"
+        # Configurar todos os build.gradle.kts para in.twolp.mandu e useLegacyPackaging
+        echo "-> Ajustando identificadores, namespace e versionamento nos arquivos build.gradle.kts..."
+        while IFS= read -r kts; do
+            [ -f "$kts" ] || continue
+            echo "   Configurando: $kts"
+            sed -i 's/applicationId = ".*"/applicationId = "in.twolp.mandu"/g' "$kts"
+            sed -i 's/namespace = ".*"/namespace = "in.twolp.mandu"/g' "$kts"
+            sed -i "s/versionCode = [0-9]\+/versionCode = $VERSION_CODE/g" "$kts"
+            sed -i "s/versionName = \".*\"/versionName = \"$APP_VERSION\"/g" "$kts"
 
             # Injetar useLegacyPackaging se não estiver presente
-            if ! grep -q "useLegacyPackaging = true" "$GRADLE_BUILD_KTS"; then
+            if ! grep -q "useLegacyPackaging = true" "$kts"; then
                 python3 -c "
-path = '$GRADLE_BUILD_KTS'
+path = '$kts'
 with open(path, 'r') as f:
     content = f.read()
 
@@ -161,13 +163,22 @@ new_block = '''            packaging {
 if old_block in content:
     content = content.replace(old_block, new_block)
 else:
-    # Fallback se a estrutura for ligeiramente diferente
     content = content.replace('packaging {', 'packaging {\n                jniLibs {\n                    useLegacyPackaging = true\n                }')
 with open(path, 'w') as f:
     f.write(content)
 " 2>/dev/null || true
             fi
-        fi
+        done < <(find "$REPO_ROOT/target" "$CRATE_DIR/target" -name "build.gradle.kts" 2>/dev/null)
+
+        # Configurar AndroidManifest.xml para in.twolp.mandu
+        echo "-> Ajustando referências e package em AndroidManifest.xml..."
+        while IFS= read -r manifest_file; do
+            [ -f "$manifest_file" ] || continue
+            echo "   Configurando manifesto: $manifest_file"
+            sed -i 's/com\.example\.ManduMobile/in.twolp.mandu/g' "$manifest_file"
+            sed -i 's/package="com\.example\.[^"]*"/package="in.twolp.mandu"/g' "$manifest_file"
+        done < <(find "$REPO_ROOT/target" "$CRATE_DIR/target" -name "AndroidManifest.xml" 2>/dev/null)
+
 
         # Compilar APK multi-arch via Gradle Wrapper
         if [ -x "$GRADLE_PROJECT_DIR/gradlew" ]; then
