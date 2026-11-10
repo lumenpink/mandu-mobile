@@ -214,3 +214,37 @@ fn test_package_apk_release_artifact_selection_and_cleanup() {
         "Script deve validar o package name no APK final via aapt dump badging"
     );
 }
+
+#[test]
+fn test_kotlin_canonical_main_activity_and_escaping() {
+    let root = repo_root();
+    let kt_path = root.join("android/MainActivity.kt");
+    assert!(
+        kt_path.exists(),
+        "android/MainActivity.kt canônico deve existir"
+    );
+
+    let content = fs::read_to_string(&kt_path).expect("ler MainActivity.kt");
+    assert!(
+        content.contains("`in`.twolp.mandu.BuildConfig"),
+        "MainActivity.kt deve conter o escape da palavra reservada Kotlin `in`"
+    );
+
+    let dioxus_toml = fs::read_to_string(root.join("Dioxus.toml")).expect("ler Dioxus.toml");
+    assert!(
+        dioxus_toml.contains("android_main_activity = \"android/MainActivity.kt\""),
+        "Dioxus.toml deve apontar para o MainActivity.kt canônico"
+    );
+}
+
+#[test]
+fn test_package_apk_script_escapes_kotlin_keywords() {
+    let root = repo_root();
+    let script_path = root.join("scripts/package-apk.sh");
+    let script_content = fs::read_to_string(&script_path).expect("ler script");
+
+    assert!(
+        script_content.contains("`in`.twolp.mandu"),
+        "Script deve escapar a palavra reservada `in` nos arquivos Kotlin"
+    );
+}
