@@ -183,7 +183,10 @@ fn test_mutation_dioxus_toml_fails_if_identifier_missing_or_misconfigured() {
     let toml_path = root.join("Dioxus.toml");
     let content = fs::read_to_string(&toml_path).expect("read Dioxus.toml");
 
-    let mutated = content.replace("identifier = \"in.twolp.mandu\"", "package = \"in.twolp.mandu\"");
+    let mutated = content.replace(
+        "identifier = \"in.twolp.mandu\"",
+        "package = \"in.twolp.mandu\"",
+    );
     assert!(
         !mutated.contains("identifier = \"in.twolp.mandu\""),
         "Mutante deve ter substituído identifier por package legado"
