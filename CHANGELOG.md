@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- Escape da palavra reservada Kotlin `in` no BuildConfig de MainActivity (closes #6).
 - Configuração de identifier in.twolp.mandu no Dioxus.toml e seleção estrita do APK de release (closes #5).
 - Injeção de namespace e varredura recursiva de build.gradle.kts para in.twolp.mandu (closes #4).
 - Suporte a empacotamento multi-alvo (aarch64 e x86_64) com identificador canônico in.twolp.mandu (closes #3).
