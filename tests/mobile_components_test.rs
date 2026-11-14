@@ -84,7 +84,10 @@ fn test_save_or_prompt_opens_modal_when_no_active_note() {
 
     assert!(!state.show_save_as_modal);
     let saved_immediately = state.save_or_prompt();
-    assert!(!saved_immediately, "Sem nota ativa, não deve salvar diretamente");
+    assert!(
+        !saved_immediately,
+        "Sem nota ativa, não deve salvar diretamente"
+    );
     assert!(state.show_save_as_modal, "Deve abrir o modal de salvamento");
     assert_eq!(state.suggested_title(), "Minha Ideia");
 
@@ -100,4 +103,3 @@ fn test_save_or_prompt_opens_modal_when_no_active_note() {
     let file_content = fs::read_to_string(dir.path().join("Minha Ideia.md")).expect("ler arquivo");
     assert!(file_content.contains("Texto incrível"));
 }
-
