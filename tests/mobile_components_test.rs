@@ -103,3 +103,25 @@ fn test_save_or_prompt_opens_modal_when_no_active_note() {
     let file_content = fs::read_to_string(dir.path().join("Minha Ideia.md")).expect("ler arquivo");
     assert!(file_content.contains("Texto incrível"));
 }
+
+#[test]
+fn test_view_mode_split_transition_and_layout() {
+    let dir = tempdir().expect("temp dir");
+    let mut state = MobileState::new(dir.path());
+    assert_eq!(state.view_mode, ViewMode::Editor);
+
+    state.view_mode = ViewMode::Split;
+    assert_eq!(state.view_mode, ViewMode::Split);
+
+    state.buffer = "# Título no Split\nTexto em ambos os lados".to_string();
+    state.is_dirty = true;
+
+    state.view_mode = ViewMode::Preview;
+    assert_eq!(state.view_mode, ViewMode::Preview);
+    assert!(state.is_dirty);
+    assert_eq!(state.buffer, "# Título no Split\nTexto em ambos os lados");
+
+    state.view_mode = ViewMode::Split;
+    assert_eq!(state.view_mode, ViewMode::Split);
+}
+
