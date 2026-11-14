@@ -124,4 +124,3 @@ fn test_view_mode_split_transition_and_layout() {
     state.view_mode = ViewMode::Split;
     assert_eq!(state.view_mode, ViewMode::Split);
 }
-

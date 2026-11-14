@@ -416,4 +416,3 @@ fn test_mutation_view_mode_split_state_preservation() {
     assert!(!state.is_dirty);
     assert_eq!(state.view_mode, mandu_mobile::state::ViewMode::Split);
 }
-
