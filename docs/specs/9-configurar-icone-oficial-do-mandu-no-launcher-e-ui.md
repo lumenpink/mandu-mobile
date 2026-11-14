@@ -32,3 +32,8 @@ Garantir que a identidade visual oficial do Mandu seja exibida tanto no launcher
 2. **Renderização de Ícone na UI**:
    - *Decisão*: Renderizar `assets/icon.png` diretamente no container flex do cabeçalho de `src/app.rs`.
    - *Motivo*: O asset já está empacotado no diretório `assets/` e servido nativamente pelo WebView do Dioxus móvel sem overhead de rede.
+
+### 5. Laudo de Resolução (Fase 9)
+- Status: Concluído e aprovado no Quality Gate (Fase 8).
+- Ícone oficial configurado em `Dioxus.toml`, injeção fail-fast em mipmaps implementada em `scripts/package-apk.sh` e renderização no cabeçalho em `src/app.rs`.
+
