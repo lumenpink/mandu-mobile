@@ -124,3 +124,51 @@ fn test_view_mode_split_transition_and_layout() {
     state.view_mode = ViewMode::Split;
     assert_eq!(state.view_mode, ViewMode::Split);
 }
+
+#[test]
+fn test_editor_lists_parsing_and_reordering() {
+    use mandu_mobile::editor_lists::{
+        continue_smart_list, parse_list_prefix, reorder_all_ordered_lists, ListKind,
+    };
+
+    // 1. Parsing
+    let info = parse_list_prefix("  42. Item quarenta e dois").expect("deve detectar lista");
+    assert_eq!(info.indent, "  ");
+    assert_eq!(info.kind, ListKind::Ordered(42));
+
+    // 2. Reordenação de lista simples
+    let input = "1. Primeiro\n5. Segundo\n12. Terceiro\n";
+    let reordered = reorder_all_ordered_lists(input);
+    assert_eq!(reordered, "1. Primeiro\n2. Segundo\n3. Terceiro\n");
+
+    // 3. Reordenação com indentação aninhada
+    let nested = "1. Item A\n   8. Sub A1\n   2. Sub A2\n9. Item B\n";
+    let reordered_nested = reorder_all_ordered_lists(nested);
+    assert_eq!(
+        reordered_nested,
+        "1. Item A\n   1. Sub A1\n   2. Sub A2\n2. Item B\n"
+    );
+
+    // 4. Continuação inteligente
+    let cont = continue_smart_list("1. Meu item");
+    assert_eq!(cont, "1. Meu item\n2. ");
+
+    // 5. Continuação em item vazio encerra a lista
+    let closed = continue_smart_list("2. ");
+    assert_eq!(closed, "");
+}
+
+#[test]
+fn test_toolbar_ordered_list_and_reorder_actions() {
+    let dir = tempdir().expect("temp dir");
+    let mut state = MobileState::new(dir.path());
+
+    state.apply_toolbar_action("ordered_list");
+    assert!(state.buffer.contains("1. "));
+
+    state.buffer = "1. A\n9. B\n4. C\n".to_string();
+    state.apply_toolbar_action("reorder_list");
+    assert_eq!(state.buffer, "1. A\n2. B\n3. C\n");
+    assert_eq!(state.status, "✓ Listas reordenadas");
+}
+
