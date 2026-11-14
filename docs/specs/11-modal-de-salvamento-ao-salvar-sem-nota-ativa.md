@@ -42,3 +42,8 @@ Garantir que a usuária nunca perca anotações ao iniciar o Mandu Mobile sem um
 2. **Normalização de Final de Linha POSIX**:
    - `create_note_with_content` força terminação POSIX newline `\n` ao salvar em disco, garantindo interoperabilidade perfeita com git e o ecossistema CLI/TUI do Mandu.
 
+### 6. Laudo de Resolução (Fase 9)
+- Status: Concluído e aprovado no Quality Gate (Fase 8).
+- Implementado fluxo `save_or_prompt` e modal `SaveAsModal` desacoplado, garantindo persistência imediata com nome definido pelo usuário ao salvar sem nota aberta prévia.
+
+
