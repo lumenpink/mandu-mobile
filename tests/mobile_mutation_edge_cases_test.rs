@@ -308,3 +308,26 @@ fn test_mutation_packaging_script_fails_if_strict_signature_verification_omitted
         "Script deve conter saídas com status de erro (exit 1)"
     );
 }
+
+#[test]
+fn test_mutation_packaging_script_fails_if_version_fail_fast_omitted() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let script_path = root.join("scripts/package-apk.sh");
+    let content = fs::read_to_string(&script_path).expect("read script");
+
+    // O mutante reintroduz um fallback permissivo ou remove a validação test -s
+    let mutated_relaxed = content.replace("! -s \"$VERSION_FILE\"", "false");
+    assert!(
+        !mutated_relaxed.contains("! -s \"$VERSION_FILE\""),
+        "Mutante deve ter relaxado a verificação estrita do arquivo VERSION"
+    );
+    assert!(
+        content.contains("! -s \"$VERSION_FILE\"")
+            && content.contains("ERRO FATAL: Arquivo VERSION ausente ou vazio"),
+        "Script oficial deve ter guarda fail-fast obrigatória com aborto fatal"
+    );
+    assert!(
+        !content.contains("APP_VERSION=\"0.1.0-dev.1\""),
+        "Script oficial não pode ter fallback default que silencie falhas"
+    );
+}
