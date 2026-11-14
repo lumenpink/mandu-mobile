@@ -46,11 +46,13 @@ echo "Mandu — Empacotamento Android APK e Distribuicao Pratilera"
 echo "Pacote: in.twolp.mandu"
 echo "================================================================="
 
-# 0. Obter versao canonica SemVer do CCCP
-APP_VERSION="0.1.0-dev.1"
-if [[ -f "$REPO_ROOT/VERSION" ]]; then
-    APP_VERSION="$(cat "$REPO_ROOT/VERSION" | tr -d '[:space:]')"
+# 0. Obter versao canonica SemVer do CCCP (fail-fast, sem fallbacks genericos)
+VERSION_FILE="$REPO_ROOT/VERSION"
+if [ ! -s "$VERSION_FILE" ]; then
+    echo "ERRO FATAL: Arquivo VERSION ausente ou vazio em $VERSION_FILE. Abortando empacotamento." >&2
+    exit 1
 fi
+APP_VERSION="$(cat "$VERSION_FILE" | tr -d '[:space:]')"
 VERSION_CODE="$(date +%y%m%d%H)"
 echo "-> Versao canonica CCCP: $APP_VERSION (versionCode: $VERSION_CODE)"
 
