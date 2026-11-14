@@ -37,6 +37,11 @@ pub fn App(props: AppProps) -> Element {
                 style: "display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: #18191f; border-bottom: 1px solid #2d3039;",
                 div {
                     style: "display: flex; align-items: center; gap: 10px;",
+                    img {
+                        src: "icon.png",
+                        alt: "Mandu",
+                        style: "width: 24px; height: 24px; border-radius: 6px; object-fit: contain; flex-shrink: 0;",
+                    }
                     button {
                         style: "background: #282a36; color: #f8f8f2; border: 1px solid #44475a; border-radius: 6px; padding: 6px 10px; cursor: pointer;",
                         onclick: move |_| {

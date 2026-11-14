@@ -196,6 +196,29 @@ with open(path, 'w') as f:
             sed -i 's/BuildConfig = in\./BuildConfig = `in`./g' "$kt_file"
         done < <(find "$REPO_ROOT/target" "$CRATE_DIR/target" -name "*.kt" 2>/dev/null)
 
+        # Injetar icones oficiais do Mandu nos mipmaps do Android (fail-fast)
+        # Nota de arquitetura (Natasha):
+        # O Dioxus CLI por padrão preenche mipmaps com o icone genérico do SDK Android (o robo verde).
+        # Para garantir a identidade visual em todos os dispositivos, substituimos explicitamente
+        # os mipmaps ic_launcher.png e ic_launcher_round.png a partir do assets/icon.png oficial.
+        echo "-> Injetando icone oficial nos mipmaps do Android (res/mipmap)..."
+        ICON_SOURCE="$REPO_ROOT/assets/icon.png"
+        if [ ! -f "$ICON_SOURCE" ]; then
+            ICON_SOURCE="$FASTLANE_DIR/icon.png"
+        fi
+        if [ ! -s "$ICON_SOURCE" ]; then
+            echo "ERRO FATAL: Icone oficial assets/icon.png ausente ou vazio. Abortando empacotamento." >&2
+            exit 1
+        fi
+
+        while IFS= read -r res_dir; do
+            [ -d "$res_dir" ] || continue
+            for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+                mkdir -p "$res_dir/mipmap-$density"
+                cp -f "$ICON_SOURCE" "$res_dir/mipmap-$density/ic_launcher.png"
+                cp -f "$ICON_SOURCE" "$res_dir/mipmap-$density/ic_launcher_round.png"
+            done
+        done < <(find "$REPO_ROOT/target" "$CRATE_DIR/target" -type d -path "*/src/main/res" 2>/dev/null)
 
         # Limpar APKs residuais em target antes de montar release oficial
         find "$GRADLE_PROJECT_DIR" -type f -name "*.apk" -delete 2>/dev/null || true
