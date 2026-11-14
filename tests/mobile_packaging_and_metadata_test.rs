@@ -342,3 +342,29 @@ fn test_app_header_renders_official_brand_icon() {
         "src/app.rs deve renderizar o ícone ou marca gráfica oficial no cabeçalho"
     );
 }
+
+#[test]
+fn test_main_activity_configures_immersive_fullscreen() {
+    let root = repo_root();
+    let kt_path = root.join("android/MainActivity.kt");
+    let kt_content = fs::read_to_string(&kt_path).expect("ler MainActivity.kt");
+
+    assert!(
+        kt_content.contains("WindowCompat.setDecorFitsSystemWindows")
+            && kt_content.contains("WindowInsetsControllerCompat")
+            && kt_content.contains("systemBars"),
+        "MainActivity.kt deve configurar tela cheia imersiva com WindowInsetsControllerCompat"
+    );
+}
+
+#[test]
+fn test_app_root_viewport_dvh_and_fullscreen_style() {
+    let root = repo_root();
+    let app_rs = fs::read_to_string(root.join("src/app.rs")).expect("ler src/app.rs");
+
+    assert!(
+        app_rs.contains("100dvh") && app_rs.contains("inset: 0"),
+        "src/app.rs deve configurar viewport imersiva com 100dvh e inset: 0"
+    );
+}
+
