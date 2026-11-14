@@ -302,3 +302,44 @@ fn test_package_apk_script_strict_version_resolution_fail_fast() {
         "Script deve emitir erro fatal caso VERSION esteja ausente ou vazio"
     );
 }
+
+#[test]
+fn test_dioxus_toml_configures_official_icons() {
+    let root = repo_root();
+    let dioxus_toml_path = root.join("Dioxus.toml");
+    let dioxus_toml = fs::read_to_string(&dioxus_toml_path).expect("ler Dioxus.toml");
+
+    assert!(
+        dioxus_toml.contains("icon = [\"assets/icon.png\"]")
+            || dioxus_toml.contains("icon = [ \"assets/icon.png\" ]"),
+        "Dioxus.toml deve configurar explicitamente icon = [\"assets/icon.png\"]"
+    );
+}
+
+#[test]
+fn test_package_apk_script_injects_android_launcher_icons() {
+    let root = repo_root();
+    let script_path = root.join("scripts/package-apk.sh");
+    let script_content = fs::read_to_string(&script_path).expect("ler script");
+
+    assert!(
+        script_content.contains("ic_launcher.png") && script_content.contains("res/mipmap"),
+        "scripts/package-apk.sh deve injetar o icone oficial nos mipmaps do Android"
+    );
+}
+
+#[test]
+fn test_app_header_renders_official_brand_icon() {
+    let root = repo_root();
+    let app_rs = fs::read_to_string(root.join("src/app.rs")).expect("ler src/app.rs");
+
+    assert!(
+        app_rs.contains("assets/icon.png")
+            || app_rs.contains("icon.png")
+            || app_rs.contains("mandu-logo")
+            || app_rs.contains("<svg")
+            || app_rs.contains("ManduIcon"),
+        "src/app.rs deve renderizar o ícone ou marca gráfica oficial no cabeçalho"
+    );
+}
+
