@@ -31,3 +31,8 @@ Garantir que o Mandu Mobile abra em modo de tela cheia imersiva no Android (edge
 2. **Estilo CSS `height: 100dvh` vs `100vh`**:
    - `100vh` não considera dynamic viewports em dispositivos móveis, gerando barras de rolagem artificiais ou cortes sob a barra de navegação virtual. O uso de `100dvh` com `position: fixed; inset: 0` assegura preenchimento estrito da viewport em qualquer orientação.
 
+### 6. Laudo de Resolução (Fase 9)
+- Status: Concluído e aprovado no Quality Gate (Fase 8).
+- Modo imersivo ativado com `WindowInsetsControllerCompat` em `android/MainActivity.kt` e estilo de viewport atualizado para `100dvh` / `fixed; inset: 0` em `src/app.rs`.
+
+
