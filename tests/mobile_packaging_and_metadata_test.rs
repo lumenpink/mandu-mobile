@@ -367,4 +367,3 @@ fn test_app_root_viewport_dvh_and_fullscreen_style() {
         "src/app.rs deve configurar viewport imersiva com 100dvh e inset: 0"
     );
 }
-

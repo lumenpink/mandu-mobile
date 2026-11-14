@@ -375,4 +375,3 @@ fn test_mutation_fullscreen_immersive_config_fail_if_omitted() {
         "MainActivity oficial deve definir comportamento imersivo transitório por swipe"
     );
 }
-
