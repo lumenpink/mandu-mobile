@@ -331,3 +331,27 @@ fn test_mutation_packaging_script_fails_if_version_fail_fast_omitted() {
         "Script oficial não pode ter fallback default que silencie falhas"
     );
 }
+
+#[test]
+fn test_mutation_packaging_script_fails_if_icon_fail_fast_omitted() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let script_path = root.join("scripts/package-apk.sh");
+    let content = fs::read_to_string(&script_path).expect("read script");
+
+    // O mutante relaxaria a validação de existência de ícone
+    let mutated = content.replace("! -s \"$ICON_SOURCE\"", "false");
+    assert!(
+        !mutated.contains("! -s \"$ICON_SOURCE\""),
+        "Mutante deve ter relaxado a verificação de ícone"
+    );
+    assert!(
+        content.contains("! -s \"$ICON_SOURCE\"")
+            && content.contains("ERRO FATAL: Icone oficial assets/icon.png ausente ou vazio"),
+        "Script oficial deve ter guarda fail-fast obrigatória para assets/icon.png"
+    );
+    assert!(
+        content.contains("mipmap") && content.contains("ic_launcher.png"),
+        "Script oficial deve injetar os arquivos de launcher nos mipmaps"
+    );
+}
+
