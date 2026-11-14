@@ -47,6 +47,12 @@ echo "Pacote: in.twolp.mandu"
 echo "================================================================="
 
 # 0. Obter versao canonica SemVer do CCCP (fail-fast, sem fallbacks genericos)
+# Nota de arquitetura (Natasha):
+# O versionamento SemVer do Mandu deve ser estritamente derivado da fonte da verdade
+# gerenciada pelo CCCP (arquivo VERSION). Qualquer tentativa de fallback permissivo
+# mascara problemas de sincronizacao e quebra a rastreabilidade canonica entre a loja
+# (Pratilera), CDN e repositorio. Portanto, a inexistencia ou vacuidade de VERSION
+# aborta o empacotamento com erro fatal imediato (fail-fast).
 VERSION_FILE="$REPO_ROOT/VERSION"
 if [ ! -s "$VERSION_FILE" ]; then
     echo "ERRO FATAL: Arquivo VERSION ausente ou vazio em $VERSION_FILE. Abortando empacotamento." >&2
