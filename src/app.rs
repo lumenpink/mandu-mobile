@@ -1,4 +1,4 @@
-use crate::components::{NoteEditor, NotePreview, VaultDrawer};
+use crate::components::{NoteEditor, NotePreview, SaveAsModal, VaultDrawer};
 use crate::state::{MobileState, ViewMode};
 use dioxus::prelude::*;
 use std::path::PathBuf;
@@ -87,7 +87,7 @@ pub fn App(props: AppProps) -> Element {
                     button {
                         style: "background: #50fa7b; color: #1e1f29; border: none; font-weight: bold; border-radius: 6px; padding: 6px 12px; cursor: pointer;",
                         onclick: move |_| {
-                            let _ = state.write().save_current_note();
+                            let _ = state.write().save_or_prompt();
                         },
                         "Salvar"
                     }
@@ -121,6 +121,20 @@ pub fn App(props: AppProps) -> Element {
                 style: "display: flex; justify-content: space-between; align-items: center; padding: 4px 16px; background: #18191f; border-top: 1px solid #2d3039; font-size: 12px; color: #8be9fd;",
                 span { "{status_text}" }
                 span { "{word_count} palavras" }
+            }
+
+            // Save As Modal
+            if state().show_save_as_modal {
+                SaveAsModal {
+                    suggested_title: state().suggested_title(),
+                    on_save: move |t: String| {
+                        let c = state().buffer.clone();
+                        let _ = state.write().create_note_with_content(&t, &c);
+                    },
+                    on_cancel: move |_| {
+                        state.write().show_save_as_modal = false;
+                    },
+                }
             }
 
             // Vault Drawer Modal

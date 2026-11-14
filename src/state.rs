@@ -24,6 +24,7 @@ pub struct MobileState {
     pub view_mode: ViewMode,
     pub search_query: String,
     pub show_vault_drawer: bool,
+    pub show_save_as_modal: bool,
     pub status: String,
 }
 
@@ -39,6 +40,7 @@ impl MobileState {
             view_mode: ViewMode::Editor,
             search_query: String::new(),
             show_vault_drawer: false,
+            show_save_as_modal: false,
             status: "Pronto".to_string(),
         };
         state.scan_vault();
@@ -117,6 +119,53 @@ impl MobileState {
         fs::write(&note.path, &normalized).map_err(|e| e.to_string())?;
         self.buffer = normalized;
         self.is_dirty = false;
+        self.status = "✓ Salvo".to_string();
+        Ok(())
+    }
+
+    pub fn save_or_prompt(&mut self) -> bool {
+        if self.active_note.is_some() {
+            let _ = self.save_current_note();
+            true
+        } else {
+            self.show_save_as_modal = true;
+            false
+        }
+    }
+
+    pub fn suggested_title(&self) -> String {
+        for line in self.buffer.lines() {
+            let trimmed = line.trim();
+            if let Some(heading) = trimmed.strip_prefix('#') {
+                let clean = heading.trim_start_matches('#').trim();
+                if !clean.is_empty() {
+                    return clean.to_string();
+                }
+            }
+        }
+        "sem_titulo".to_string()
+    }
+
+    pub fn create_note_with_content(&mut self, title: &str, content: &str) -> Result<(), String> {
+        let clean_title = title.trim();
+        if clean_title.is_empty() {
+            return Err("Título não pode ser vazio".to_string());
+        }
+
+        let file_name = format!("{clean_title}.md");
+        let path = self.vault_path.join(&file_name);
+        let normalized = if content.ends_with('\n') {
+            content.to_string()
+        } else {
+            format!("{content}\n")
+        };
+
+        fs::write(&path, &normalized).map_err(|e| e.to_string())?;
+        self.scan_vault();
+        self.select_note(&path);
+        self.buffer = normalized;
+        self.is_dirty = false;
+        self.show_save_as_modal = false;
         self.status = "✓ Salvo".to_string();
         Ok(())
     }
