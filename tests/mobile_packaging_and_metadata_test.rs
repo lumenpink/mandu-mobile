@@ -277,3 +277,28 @@ fn test_package_apk_script_keystore_properties_and_strict_verification() {
         "Script deve emitir erro descritivo e falhar caso apksigner verify rejeite o APK"
     );
 }
+
+#[test]
+fn test_package_apk_script_strict_version_resolution_fail_fast() {
+    let root = repo_root();
+    let script_path = root.join("scripts/package-apk.sh");
+    let script_content = fs::read_to_string(&script_path).expect("ler script");
+
+    // Proibir terminantemente fallbacks tolerantes / silenciosos
+    assert!(
+        !script_content.contains("APP_VERSION=\"0.1.0-dev.1\""),
+        "Script não pode ter fallback silencioso hardcoded para APP_VERSION"
+    );
+
+    // Exigir verificação estrita de existência do arquivo VERSION com erro fatal
+    assert!(
+        script_content.contains("VERSION_FILE") || script_content.contains("REPO_ROOT/VERSION"),
+        "Script deve referenciar o arquivo canônico VERSION"
+    );
+    assert!(
+        script_content.contains("Arquivo VERSION ausente ou vazio")
+            || script_content.contains("VERSION ausente")
+            || script_content.contains("VERSION nao encontrado"),
+        "Script deve emitir erro fatal caso VERSION esteja ausente ou vazio"
+    );
+}
