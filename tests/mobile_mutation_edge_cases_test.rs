@@ -375,3 +375,21 @@ fn test_mutation_fullscreen_immersive_config_fail_if_omitted() {
         "MainActivity oficial deve definir comportamento imersivo transitório por swipe"
     );
 }
+
+#[test]
+fn test_mutation_create_note_with_content_edge_cases() {
+    let dir = tempdir().expect("temp dir");
+    let mut state = MobileState::new(dir.path());
+
+    // Titulo vazio ou somente espacos deve falhar
+    assert!(state.create_note_with_content("", "conteudo").is_err());
+    assert!(state.create_note_with_content("   \t\n", "conteudo").is_err());
+
+    // Sugestao de titulo inteligente
+    state.buffer = "linha comum\n###   Meu Subtitulo com Espacos  \noutra".to_string();
+    assert_eq!(state.suggested_title(), "Meu Subtitulo com Espacos");
+
+    state.buffer = "apenas texto corrido sem hashtag".to_string();
+    assert_eq!(state.suggested_title(), "sem_titulo");
+}
+
