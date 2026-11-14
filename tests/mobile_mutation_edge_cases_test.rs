@@ -396,3 +396,24 @@ fn test_mutation_create_note_with_content_edge_cases() {
     state.buffer = "apenas texto corrido sem hashtag".to_string();
     assert_eq!(state.suggested_title(), "sem_titulo");
 }
+
+#[test]
+fn test_mutation_view_mode_split_state_preservation() {
+    let dir = tempdir().expect("temp dir");
+    let mut state = MobileState::new(dir.path());
+    state.view_mode = mandu_mobile::state::ViewMode::Split;
+
+    state.apply_toolbar_action("bold");
+    assert!(state.buffer.contains("**negrito**"));
+    assert!(state.is_dirty);
+
+    // Salvar no modo Split
+    state.create_note("split_note").expect("criar nota");
+    state.view_mode = mandu_mobile::state::ViewMode::Split;
+    state.buffer.push_str("mais texto");
+    state.is_dirty = true;
+    assert!(state.save_or_prompt());
+    assert!(!state.is_dirty);
+    assert_eq!(state.view_mode, mandu_mobile::state::ViewMode::Split);
+}
+
