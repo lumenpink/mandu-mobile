@@ -342,4 +342,3 @@ fn test_app_header_renders_official_brand_icon() {
         "src/app.rs deve renderizar o ícone ou marca gráfica oficial no cabeçalho"
     );
 }
-

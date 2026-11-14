@@ -354,4 +354,3 @@ fn test_mutation_packaging_script_fails_if_icon_fail_fast_omitted() {
         "Script oficial deve injetar os arquivos de launcher nos mipmaps"
     );
 }
-
