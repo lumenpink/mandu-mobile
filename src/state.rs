@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 pub enum ViewMode {
     Editor,
     Preview,
+    Split,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

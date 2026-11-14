@@ -74,6 +74,17 @@ pub fn App(props: AppProps) -> Element {
                         "Editar"
                     }
                     button {
+                        style: if mode == ViewMode::Split {
+                            "background: #bd93f9; color: #1e1f29; border: none; font-weight: bold; border-radius: 6px; padding: 6px 12px; cursor: pointer;"
+                        } else {
+                            "background: #282a36; color: #f8f8f2; border: 1px solid #44475a; border-radius: 6px; padding: 6px 12px; cursor: pointer;"
+                        },
+                        onclick: move |_| {
+                            state.write().view_mode = ViewMode::Split;
+                        },
+                        "Dividida"
+                    }
+                    button {
                         style: if mode == ViewMode::Preview {
                             "background: #bd93f9; color: #1e1f29; border: none; font-weight: bold; border-radius: 6px; padding: 6px 12px; cursor: pointer;"
                         } else {
@@ -97,22 +108,51 @@ pub fn App(props: AppProps) -> Element {
             // Main View Area
             main {
                 style: "flex: 1; display: flex; flex-direction: column; overflow: hidden;",
-                if mode == ViewMode::Editor {
-                    NoteEditor {
-                        content: current_content.clone(),
-                        on_change: move |new_val: String| {
-                            let mut s = state.write();
-                            s.buffer = new_val;
-                            s.is_dirty = true;
-                        },
-                        on_toolbar_action: move |action: String| {
-                            state.write().apply_toolbar_action(&action);
-                        },
-                    }
-                } else {
-                    NotePreview {
-                        content: current_content.clone(),
-                    }
+                match mode {
+                    ViewMode::Editor => rsx! {
+                        NoteEditor {
+                            content: current_content.clone(),
+                            on_change: move |new_val: String| {
+                                let mut s = state.write();
+                                s.buffer = new_val;
+                                s.is_dirty = true;
+                            },
+                            on_toolbar_action: move |action: String| {
+                                state.write().apply_toolbar_action(&action);
+                            },
+                        }
+                    },
+                    ViewMode::Preview => rsx! {
+                        NotePreview {
+                            content: current_content.clone(),
+                        }
+                    },
+                    ViewMode::Split => rsx! {
+                        div {
+                            class: "split-container",
+                            style: "flex: 1; display: flex; flex-direction: row; height: 100%; width: 100%; overflow: hidden;",
+                            div {
+                                style: "flex: 1; display: flex; flex-direction: column; height: 100%; border-right: 1px solid #2d3039; overflow: hidden;",
+                                NoteEditor {
+                                    content: current_content.clone(),
+                                    on_change: move |new_val: String| {
+                                        let mut s = state.write();
+                                        s.buffer = new_val;
+                                        s.is_dirty = true;
+                                    },
+                                    on_toolbar_action: move |action: String| {
+                                        state.write().apply_toolbar_action(&action);
+                                    },
+                                }
+                            }
+                            div {
+                                style: "flex: 1; height: 100%; overflow-y: auto;",
+                                NotePreview {
+                                    content: current_content.clone(),
+                                }
+                            }
+                        }
+                    },
                 }
             }
 
