@@ -73,3 +73,31 @@ fn test_markdown_to_html_rendering() {
     assert!(html.contains("https://2lp.in"));
     assert!(html.contains("type=\"checkbox\""));
 }
+
+#[test]
+fn test_save_or_prompt_opens_modal_when_no_active_note() {
+    let dir = tempdir().expect("temp dir");
+    let mut state = MobileState::new(dir.path());
+    state.active_note = None;
+    state.buffer = "# Minha Ideia\nTexto incrível".to_string();
+    state.is_dirty = true;
+
+    assert!(!state.show_save_as_modal);
+    let saved_immediately = state.save_or_prompt();
+    assert!(!saved_immediately, "Sem nota ativa, não deve salvar diretamente");
+    assert!(state.show_save_as_modal, "Deve abrir o modal de salvamento");
+    assert_eq!(state.suggested_title(), "Minha Ideia");
+
+    let buf_copy = state.buffer.clone();
+    state
+        .create_note_with_content("Minha Ideia", &buf_copy)
+        .expect("criar nota com conteudo");
+    assert!(!state.show_save_as_modal);
+    assert!(!state.is_dirty);
+    assert!(state.active_note.is_some());
+    assert_eq!(state.active_note.as_ref().unwrap().title, "Minha Ideia");
+
+    let file_content = fs::read_to_string(dir.path().join("Minha Ideia.md")).expect("ler arquivo");
+    assert!(file_content.contains("Texto incrível"));
+}
+
