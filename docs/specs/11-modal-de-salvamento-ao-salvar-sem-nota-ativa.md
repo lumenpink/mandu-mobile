@@ -35,3 +35,10 @@ Garantir que a usuária nunca perca anotações ao iniciar o Mandu Mobile sem um
    - Testar `save_or_prompt` com e sem nota ativa.
    - Testar `create_note_with_content` e integridade do arquivo salvo.
    - Adicionar teste de mutação em `tests/mobile_mutation_edge_cases_test.rs`.
+
+### 5. Decisões de Refactor e Arquitetura (Natasha)
+1. **Componente Desacoplado `SaveAsModal`**:
+   - O modal foi criado como componente independente em `src/components/save_modal.rs` e exposto via `src/components/mod.rs`. Isso isola a árvore de renderização do modal da lógica principal de navegação do app, permitindo testes isolados de layout.
+2. **Normalização de Final de Linha POSIX**:
+   - `create_note_with_content` força terminação POSIX newline `\n` ao salvar em disco, garantindo interoperabilidade perfeita com git e o ecossistema CLI/TUI do Mandu.
+
