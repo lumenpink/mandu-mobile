@@ -22,3 +22,13 @@ Garantir que a identidade visual oficial do Mandu seja exibida tanto no launcher
 4. **Testes Unitários e Mutação**:
    - Testar em `tests/mobile_packaging_and_metadata_test.rs` a obrigatoriedade da diretiva de ícone em `Dioxus.toml` e no `package-apk.sh`.
    - Testar em `tests/mobile_mutation_edge_cases_test.rs` cenários de ausência de ícone (fail-fast) e conferência de renderização no cabeçalho.
+
+### 4. Decisões de Arquitetura e Rastreabilidade (Natasha)
+1. **Injeção de Mipmaps no Build Gradle vs. Apenas Dioxus.toml**:
+   - *Decisão*: Implementar tanto a declaração formal em `Dioxus.toml` (`bundle.icon` e `android.icon`) quanto a injeção determinística fail-fast via `package-apk.sh`.
+   - *Motivo*: O Dioxus CLI 0.7 pode variar na sincronização de assets entre versões ou caches do Gradle. A injeção física direta em `res/mipmap-*/ic_launcher.png` e `ic_launcher_round.png` garante que em nenhuma hipótese o binário final distribuído pelo Pratilera carregue o asset genérico do Android.
+   - *Alternativa descartada*: Confiar exclusivamente na compilação do `dx`. Descartado por ser opaco e gerar regressões silenciosas caso o template do Gradle mude.
+
+2. **Renderização de Ícone na UI**:
+   - *Decisão*: Renderizar `assets/icon.png` diretamente no container flex do cabeçalho de `src/app.rs`.
+   - *Motivo*: O asset já está empacotado no diretório `assets/` e servido nativamente pelo WebView do Dioxus móvel sem overhead de rede.
