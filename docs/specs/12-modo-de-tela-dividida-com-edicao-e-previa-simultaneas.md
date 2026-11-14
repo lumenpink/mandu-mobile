@@ -24,3 +24,10 @@ Disponibilizar a funcionalidade de tela dividida (`ViewMode::Split`) no Mandu Mo
 4. **Testes Unitários e Mutação**:
    - Testar em `tests/mobile_components_test.rs` a alternância e consistência de estado em `ViewMode::Split`.
    - Adicionar teste de mutação em `tests/mobile_mutation_edge_cases_test.rs`.
+
+### 5. Decisões de Refactor e Arquitetura (Natasha)
+1. **Reaproveitamento de Componentes e Zero Duplicação**:
+   - O modo split reutiliza exatamente os componentes existentes `NoteEditor` e `NotePreview`. Não foram criados subcomponentes duplicados, garantindo que qualquer melhoria de performance em markdown ou atalhos de toolbar beneficie imediatamente tanto o modo de edição única quanto a tela dividida.
+2. **Rolagem Independente e Fronteira Flex**:
+   - A coluna de preview possui `overflow-y: auto`, permitindo ler partes distintas do documento renderizado enquanto a coluna de edição permanece focada na linha atual.
+
