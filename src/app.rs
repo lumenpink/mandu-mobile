@@ -31,7 +31,7 @@ pub fn App(props: AppProps) -> Element {
     rsx! {
         div {
             class: "mandu-app",
-            style: "display: flex; flex-direction: column; width: 100vw; height: 100vh; overflow: hidden; background: #121316; color: #f0f2f5;",
+            style: "display: flex; flex-direction: column; width: 100vw; height: 100dvh; min-height: 100dvh; position: fixed; inset: 0; overflow: hidden; background: #121316; color: #f0f2f5;",
             // Top App Bar
             header {
                 style: "display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: #18191f; border-bottom: 1px solid #2d3039;",
