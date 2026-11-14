@@ -31,3 +31,8 @@ Disponibilizar a funcionalidade de tela dividida (`ViewMode::Split`) no Mandu Mo
 2. **Rolagem Independente e Fronteira Flex**:
    - A coluna de preview possui `overflow-y: auto`, permitindo ler partes distintas do documento renderizado enquanto a coluna de edição permanece focada na linha atual.
 
+### 6. Laudo de Resolução (Fase 9)
+- Status: Concluído e aprovado no Quality Gate (Fase 8).
+- Modo de tela dividida `ViewMode::Split` implementado com divisor side-by-side e sincronização reativa em tempo real entre editor e prévia.
+
+
