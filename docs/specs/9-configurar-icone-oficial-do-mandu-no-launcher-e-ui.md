@@ -1,0 +1,24 @@
+# Especificação Técnica — Ticket #9
+
+## feat(android): configurar icone oficial do mandu no launcher e UI
+
+### 1. Objetivo
+Garantir que a identidade visual oficial do Mandu seja exibida tanto no launcher do Android (substituindo o ícone padrão do robô do sistema) quanto no cabeçalho interno da aplicação móvel.
+
+### 2. Causa Raiz
+1. O arquivo `Dioxus.toml` não especificava a configuração de ícone (`bundle.icon` e `android.icon`). Com isso, a compilação do Dioxus CLI gerava o projeto Android com os assets genéricos do SDK (robô verde em `res/mipmap-*/ic_launcher.png`).
+2. O script `scripts/package-apk.sh` apenas copiava o ícone para o diretório de metadados Fastlane e Pratilera, sem validar nem injetar os mipmaps no projeto Gradle intermediário gerado pelo Dioxus.
+3. O componente de cabeçalho (`App` em `src/app.rs`) exibia apenas o botão do cofre e o título da nota ativa, sem exibir o logo/marca gráfica do Mandu.
+
+### 3. Mudanças Previstas
+1. **Configuração de Manifesto e Dioxus**:
+   - Atualizar `Dioxus.toml` com `icon = ["assets/icon.png"]` tanto em `[bundle]` quanto em `[android]`.
+2. **Empacotador Fail-Fast (`scripts/package-apk.sh`)**:
+   - Validar estritamente que `assets/icon.png` existe e possui tamanho mínimo válido.
+   - Injetar/substituir deterministicamente os arquivos `ic_launcher.png` e `ic_launcher_round.png` em todas as variantes de mipmap (`res/mipmap-*`) do projeto Gradle do Android gerado antes do `assembleRelease`.
+3. **Interface do Usuário (`src/app.rs`)**:
+   - Exibir o ícone do Mandu na barra superior (ao lado do botão do cofre).
+   - Utilizar renderização resiliente (inline SVG ou asset resiliente) para garantir integridade mesmo se WebView local não resolver URLs relativas de assets.
+4. **Testes Unitários e Mutação**:
+   - Testar em `tests/mobile_packaging_and_metadata_test.rs` a obrigatoriedade da diretiva de ícone em `Dioxus.toml` e no `package-apk.sh`.
+   - Testar em `tests/mobile_mutation_edge_cases_test.rs` cenários de ausência de ícone (fail-fast) e conferência de renderização no cabeçalho.
