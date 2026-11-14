@@ -24,3 +24,10 @@ Garantir que o Mandu Mobile abra em modo de tela cheia imersiva no Android (edge
    - Validar em `tests/mobile_packaging_and_metadata_test.rs` que `android/MainActivity.kt` declara o modo imersivo e esconde as barras de sistema.
    - Validar em `tests/mobile_packaging_and_metadata_test.rs` que `src/app.rs` utiliza `100dvh` e `inset: 0`.
    - Adicionar teste de mutação em `tests/mobile_mutation_edge_cases_test.rs`.
+
+### 5. Decisões de Refactor e Arquitetura (Natasha)
+1. **Evitar Flags Obsoletas do Android**:
+   - Em versões legadas de Android, usava-se `SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN` e `SYSTEM_UI_FLAG_HIDE_NAVIGATION`. Ambas foram depreciadas na API 30. A utilização de `WindowInsetsControllerCompat` mantém total retrocompatibilidade e atende diretamente do Android 8.0 (API 26) ao Android 14+ (API 34).
+2. **Estilo CSS `height: 100dvh` vs `100vh`**:
+   - `100vh` não considera dynamic viewports em dispositivos móveis, gerando barras de rolagem artificiais ou cortes sob a barra de navegação virtual. O uso de `100dvh` com `position: fixed; inset: 0` assegura preenchimento estrito da viewport em qualquer orientação.
+
