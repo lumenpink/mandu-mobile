@@ -354,3 +354,25 @@ fn test_mutation_packaging_script_fails_if_icon_fail_fast_omitted() {
         "Script oficial deve injetar os arquivos de launcher nos mipmaps"
     );
 }
+
+#[test]
+fn test_mutation_fullscreen_immersive_config_fail_if_omitted() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let kt_path = root.join("android/MainActivity.kt");
+    let content = fs::read_to_string(&kt_path).expect("read kt");
+
+    let mutated = content.replace("controller.hide(", "// removed(");
+    assert!(
+        !mutated.contains("controller.hide("),
+        "Mutante deve ter removido o ocultamento das barras de sistema"
+    );
+    assert!(
+        content.contains("controller.hide(WindowInsetsCompat.Type.systemBars())"),
+        "MainActivity oficial deve ocultar systemBars via WindowInsetsControllerCompat"
+    );
+    assert!(
+        content.contains("BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE"),
+        "MainActivity oficial deve definir comportamento imersivo transitório por swipe"
+    );
+}
+
