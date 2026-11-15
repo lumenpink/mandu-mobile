@@ -116,6 +116,9 @@ export CARGO_INCREMENTAL="0"
 if command -v dx >/dev/null 2>&1 && [ -d "$CRATE_DIR" ]; then
     echo "-> Compilando alvos Android via Dioxus CLI..."
 
+    # Pre-limpeza de arquivos de template conflitantes em builds anteriores
+    find "$REPO_ROOT/target" "$CRATE_DIR/target" -name "ic_launcher*.webp" -delete 2>/dev/null || true
+
     # Compilar aarch64 (ARM64 para dispositivos móveis)
     if rustup target list 2>/dev/null | grep -q 'aarch64-linux-android (installed)'; then
         echo "  -> Compilando alvo nativo: aarch64-linux-android..."
@@ -213,6 +216,11 @@ with open(path, 'w') as f:
 
         while IFS= read -r res_dir; do
             [ -d "$res_dir" ] || continue
+            # Remover icones .webp e adaptive icons antigos do Android (robo verde padrao)
+            # para evitar erro de recursos duplicados no AAPT2 e garantir que o icone oficial seja exibido no launcher
+            find "$res_dir" -name "ic_launcher*.webp" -delete 2>/dev/null || true
+            rm -rf "$res_dir/mipmap-anydpi-v26" 2>/dev/null || true
+            rm -f "$res_dir"/drawable*/ic_launcher_* 2>/dev/null || true
             for density in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
                 mkdir -p "$res_dir/mipmap-$density"
                 cp -f "$ICON_SOURCE" "$res_dir/mipmap-$density/ic_launcher.png"
