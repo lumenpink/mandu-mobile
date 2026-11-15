@@ -355,12 +355,24 @@ fn test_app_header_renders_official_brand_icon() {
     let app_rs = fs::read_to_string(root.join("src/app.rs")).expect("ler src/app.rs");
 
     assert!(
-        app_rs.contains("assets/icon.png")
-            || app_rs.contains("icon.png")
-            || app_rs.contains("mandu-logo")
-            || app_rs.contains("<svg")
-            || app_rs.contains("ManduIcon"),
-        "src/app.rs deve renderizar o ícone ou marca gráfica oficial no cabeçalho"
+        app_rs.contains("MANDU_ICON_DATA_URI"),
+        "src/app.rs deve conter a constante MANDU_ICON_DATA_URI com o asset oficial embutido"
+    );
+    assert!(
+        app_rs.contains("data:image/png;base64,"),
+        "src/app.rs deve embutir o ícone via Data URI Base64 para exibição hermética no Android WebView"
+    );
+
+    // O ícone deve estar posicionado na ponta direita do header (após a visualização de modos), não no bloco esquerdo
+    let right_header_idx = app_rs
+        .find("state.write().view_mode = ViewMode::Preview")
+        .expect("botão de preview no cabeçalho direito");
+    let icon_idx = app_rs
+        .rfind("MANDU_ICON_DATA_URI")
+        .expect("referência ao ícone");
+    assert!(
+        icon_idx > right_header_idx,
+        "O ícone deve estar localizado na extremidade direita do cabeçalho superior"
     );
 }
 
