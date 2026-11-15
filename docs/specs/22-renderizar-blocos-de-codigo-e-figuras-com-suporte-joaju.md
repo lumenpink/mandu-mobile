@@ -1,7 +1,7 @@
 # Especificação 22: Renderizar Blocos de Código e Figuras com Suporte Joaju
 
 - **ID do Ticket:** #22
-- **Status:** Em Progresso (DD-TDD Fase 3)
+- **Status:** Concluído (DD-TDD Fase 9)
 - **Autora:** Lumen
 - **Alinhamento:** GOST 3.0.0 (Rust)
 
@@ -35,3 +35,10 @@ Conforme definido na arquitetura do ecossistema, o `joaju` é a Fonte Única da 
    - Envelopamento de código com atributo `data-language`.
    - Renderização semântica de `<figure>` e `<figcaption>`.
 2. `cargo test`, `cargo fmt --check` e `cargo clippy --all-targets -- -D warnings` sem advertências.
+
+## 4. Laudo de Fechamento (Fase 9)
+- Joaju integrado como motor oficial de compilação Markdown para HTML (`joaju::compile_markdown_to_html`).
+- Suporte nativo a cartões poéticos de Lírica com análise métrica.
+- Renderização de diagramas SVG (`wireframe`, `sequence`, `graph`).
+- Envelopamento semântico de blocos de código com linguagem e figuras com `<figure><figcaption>`.
+- 65 testes automatizados aprovados no Quality Gate.

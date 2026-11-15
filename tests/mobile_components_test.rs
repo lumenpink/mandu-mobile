@@ -99,7 +99,9 @@ fn test_markdown_to_html_joaju_engines_and_figures() {
     let fig_md = "![Diagrama Geral](https://2lp.in/fig.svg \"Arquitetura Geral\")";
     let fig_html = markdown_to_html(fig_md);
     assert!(fig_html.contains("<figure class=\"joaju-figure\">"));
-    assert!(fig_html.contains("<figcaption class=\"joaju-figcaption\">Arquitetura Geral</figcaption>"));
+    assert!(
+        fig_html.contains("<figcaption class=\"joaju-figcaption\">Arquitetura Geral</figcaption>")
+    );
 }
 
 #[test]
