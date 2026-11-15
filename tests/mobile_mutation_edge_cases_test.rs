@@ -416,3 +416,25 @@ fn test_mutation_view_mode_split_state_preservation() {
     assert!(!state.is_dirty);
     assert_eq!(state.view_mode, mandu_mobile::state::ViewMode::Split);
 }
+
+#[test]
+fn test_mutation_editor_lists_strict_grammar_edge_cases() {
+    use mandu_mobile::editor_lists::{parse_list_prefix, ListKind};
+
+    // Falsos positivos não devem ser detectados como lista
+    assert!(parse_list_prefix("123 texto sem ponto").is_none());
+    assert!(parse_list_prefix("1.sem espaco").is_none());
+    assert!(parse_list_prefix("texto comum").is_none());
+    assert!(parse_list_prefix("").is_none());
+
+    // Checklists e marcadores não ordenados alternativos
+    let cl_x = parse_list_prefix("- [x] Feito").expect("checklist x");
+    assert_eq!(cl_x.kind, ListKind::Checklist('-'));
+
+    let cl_upper_x = parse_list_prefix("* [X] Feito maiusculo").expect("checklist X");
+    assert_eq!(cl_upper_x.kind, ListKind::Checklist('*'));
+
+    let bullet_plus = parse_list_prefix("+ item mais").expect("bullet +");
+    assert_eq!(bullet_plus.kind, ListKind::Unordered('+'));
+}
+
