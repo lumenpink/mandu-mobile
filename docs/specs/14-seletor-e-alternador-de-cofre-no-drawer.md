@@ -33,3 +33,8 @@ Permitir que a usuária visualize o caminho do cofre ativo no aplicativo móvel 
 2. **Criação Automática Idempotente**:
    - `fs::create_dir_all` garante que o usuário possa apontar para um novo subdiretório sem exigir criação manual no gerenciador de arquivos do Android.
 
+### 7. Laudo de Resolução (Fase 9)
+- Status: Concluído e aprovado no Quality Gate (Fase 8).
+- Implementado método `set_vault_path` no `MobileState` com criação de diretórios e reescaneamento isolado, integrado à interface do `VaultDrawer` com exibição de caminho e botão de troca.
+
+
