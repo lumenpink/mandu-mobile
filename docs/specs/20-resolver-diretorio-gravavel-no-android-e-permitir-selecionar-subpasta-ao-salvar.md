@@ -1,7 +1,7 @@
 # Especificação 20: Resolver Diretório Gravável no Android e Permitir Selecionar Subpasta ao Salvar
 
 - **ID do Ticket:** #20
-- **Status:** Em Progresso (DD-TDD Fase 3)
+- **Status:** Concluído (DD-TDD Fase 9)
 - **Autora:** Lumen
 - **Alinhamento:** GOST 3.0.0 (Rust)
 

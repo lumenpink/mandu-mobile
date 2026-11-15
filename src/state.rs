@@ -32,10 +32,8 @@ pub fn resolve_default_vault_path() -> PathBuf {
         "/data/user/0/in.twolp.mandu/files/notes",
     ] {
         let path = PathBuf::from(android_candidate);
-        if let Some(parent) = path.parent() {
-            if parent.exists() {
-                return path;
-            }
+        if path.parent().is_some_and(|p| p.exists()) {
+            return path;
         }
     }
 
@@ -162,12 +160,13 @@ impl MobileState {
             for entry in entries.flatten() {
                 let p = entry.path();
                 if p.is_dir() {
-                    if let Ok(rel) = p.strip_prefix(root) {
-                        if let Some(s) = rel.to_str() {
-                            if !s.is_empty() {
-                                subfolders.push(s.to_string());
-                            }
-                        }
+                    if let Some(s) = p
+                        .strip_prefix(root)
+                        .ok()
+                        .and_then(|rel| rel.to_str())
+                        .filter(|s| !s.is_empty())
+                    {
+                        subfolders.push(s.to_string());
                     }
                     Self::collect_subfolders_recursive(root, &p, subfolders);
                 }
@@ -259,8 +258,7 @@ impl MobileState {
         };
 
         if !target_dir.exists() {
-            fs::create_dir_all(&target_dir)
-                .map_err(|e| format!("Erro ao criar diretório: {e}"))?;
+            fs::create_dir_all(&target_dir).map_err(|e| format!("Erro ao criar diretório: {e}"))?;
         }
 
         let file_name = format!("{clean_title}.md");

@@ -39,7 +39,11 @@ fn test_mutation_subfolder_traversal_and_nesting() {
         .create_note_in_folder("faculdade/semestre1/calculo", "aula1", "# Derivadas")
         .expect("criar pasta aninhada");
 
-    assert!(dir.path().join("faculdade/semestre1/calculo/aula1.md").exists());
+    assert!(
+        dir.path()
+            .join("faculdade/semestre1/calculo/aula1.md")
+            .exists()
+    );
     let subfolders = state.available_subfolders();
     assert!(subfolders.contains(&"faculdade/semestre1/calculo".to_string()));
 }

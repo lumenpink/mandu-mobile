@@ -96,8 +96,9 @@ pub fn App(props: AppProps) -> Element {
                         onclick: move |_| {
                             let mut st = state.write();
                             if st.save_or_prompt() {
-                                if let Err(e) = st.save_current_note() {
-                                    st.status = format!("Erro ao salvar: {e}");
+                                match st.save_current_note() {
+                                    Ok(_) => {}
+                                    Err(e) => st.status = format!("Erro ao salvar: {e}"),
                                 }
                             }
                         },
