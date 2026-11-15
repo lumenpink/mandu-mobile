@@ -95,7 +95,7 @@ pub fn renumber_ordered_list(
 /// Varre todo o texto e renumera sequencialmente todas as listas ordenadas encontradas.
 #[must_use]
 pub fn reorder_all_ordered_lists(text: &str) -> String {
-    let mut lines: Vec<String> = text.lines().map(ToString::to_string).collect();
+    let mut lines: Vec<String> = text.split('\n').map(ToString::to_string).collect();
 
     for i in 0..lines.len() {
         if let Some(info) = parse_list_prefix(&lines[i])
@@ -133,11 +133,7 @@ pub fn reorder_all_ordered_lists(text: &str) -> String {
         }
     }
 
-    let mut result = lines.join("\n");
-    if text.ends_with('\n') && !result.ends_with('\n') {
-        result.push('\n');
-    }
-    result
+    lines.join("\n")
 }
 
 /// Calcula a continuação de uma lista ordenada ou cancelamento em linha vazia.
@@ -158,4 +154,80 @@ pub fn continue_smart_list(line: &str) -> String {
     } else {
         format!("{line}\n")
     }
+}
+
+/// Processa a entrada do editor aplicando continuidade inteligente e renumeração automática.
+#[must_use]
+pub fn process_smart_list_input(old_text: &str, new_text: &str) -> String {
+    if old_text == new_text {
+        return new_text.to_string();
+    }
+
+    let old_len = old_text.len();
+    let new_len = new_text.len();
+
+    // 1. Detectar inserção de uma nova linha (Enter) usando sufixo comum
+    if new_len > old_len {
+        let old_bytes = old_text.as_bytes();
+        let new_bytes = new_text.as_bytes();
+        let mut suffix_len = 0;
+        while suffix_len < old_len
+            && suffix_len < new_len
+            && old_bytes[old_len - 1 - suffix_len] == new_bytes[new_len - 1 - suffix_len]
+        {
+            suffix_len += 1;
+        }
+
+        let insert_pos = old_len - suffix_len;
+        let inserted = &new_text[insert_pos..new_len - suffix_len];
+
+        if inserted == "\n" {
+            let line_start = old_text[..insert_pos].rfind('\n').map(|i| i + 1).unwrap_or(0);
+            let line_end = old_text[insert_pos..]
+                .find('\n')
+                .map(|i| insert_pos + i)
+                .unwrap_or(old_len);
+            let full_line = &old_text[line_start..line_end];
+
+            if let Some(info) = parse_list_prefix(full_line) {
+                let content = &full_line[info.marker_len..];
+
+                // Item vazio: Enter cancela a lista e limpa o marcador
+                if content.trim().is_empty() {
+                    let mut res = String::with_capacity(new_len);
+                    res.push_str(&old_text[..line_start]);
+                    res.push('\n');
+                    res.push_str(&old_text[line_end..]);
+                    return reorder_all_ordered_lists(&res);
+                }
+
+                // Item com texto: Gerar próximo marcador na nova linha
+                let line_before = &old_text[line_start..insert_pos];
+                let line_after = &old_text[insert_pos..line_end];
+
+                let new_prefix = match info.kind {
+                    ListKind::Ordered(num) => format!("{}{}. ", info.indent, num + 1),
+                    ListKind::Unordered(b) => format!("{}{b} ", info.indent),
+                    ListKind::Checklist(b) => format!("{}{b} [ ] ", info.indent),
+                };
+
+                let mut res = String::with_capacity(new_len + new_prefix.len() + 8);
+                res.push_str(&old_text[..line_start]);
+                res.push_str(line_before);
+                res.push('\n');
+                res.push_str(&new_prefix);
+                res.push_str(line_after);
+                res.push_str(&old_text[line_end..]);
+
+                return reorder_all_ordered_lists(&res);
+            }
+        }
+    }
+
+    // 2. Se linhas foram adicionadas, removidas ou reorganizadas, garantir sequenciamento
+    if new_text.lines().count() != old_text.lines().count() {
+        return reorder_all_ordered_lists(new_text);
+    }
+
+    new_text.to_string()
 }
