@@ -26,3 +26,10 @@ Permitir que a usuária visualize o caminho do cofre ativo no aplicativo móvel 
 5. **Testes Unitários e Mutação**:
    - Testar em `tests/mobile_components_test.rs` alternância de cofre com notas distintas.
    - Adicionar testes de mutação em `tests/mobile_mutation_edge_cases_test.rs`.
+
+### 6. Decisões de Refactor e Arquitetura (Natasha)
+1. **Limpeza Transacional de Buffer**:
+   - Ao trocar de cofre via `set_vault_path`, o buffer de texto e a nota ativa anterior são zerados antes do novo scan (`self.active_note = None`, `self.buffer.clear()`, `self.is_dirty = false`). Isso impede que resquícios de texto não salvos de um cofre sejam salvos inadvertidamente no cofre recém-aberto.
+2. **Criação Automática Idempotente**:
+   - `fs::create_dir_all` garante que o usuário possa apontar para um novo subdiretório sem exigir criação manual no gerenciador de arquivos do Android.
+
