@@ -458,4 +458,3 @@ fn test_mutation_vault_path_switching_isolation_and_creation() {
     assert!(state.active_note.is_none());
     assert_eq!(state.notes.len(), 0);
 }
-

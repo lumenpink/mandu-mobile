@@ -191,4 +191,3 @@ fn test_switch_vault_path_dynamically() {
     assert_eq!(state.active_note.as_ref().unwrap().title, "nota_cofre2");
     assert!(state.buffer.contains("# Cofre 2"));
 }
-
