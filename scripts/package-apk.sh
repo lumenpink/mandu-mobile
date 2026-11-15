@@ -110,7 +110,9 @@ fi
 
 # 1. Compilacao multi-alvo (aarch64 e x86_64) via Dioxus CLI (dx)
 BUILT_WITH_DX=false
-export RUSTC_WRAPPER=""
+if command -v sccache >/dev/null 2>&1; then
+    export RUSTC_WRAPPER="$(command -v sccache)"
+fi
 export CARGO_INCREMENTAL="0"
 
 if command -v dx >/dev/null 2>&1 && [ -d "$CRATE_DIR" ]; then
