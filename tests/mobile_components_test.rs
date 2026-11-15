@@ -223,3 +223,62 @@ fn test_resolve_default_vault_path_behavior() {
     let path = mandu_mobile::state::resolve_default_vault_path();
     assert!(!path.as_os_str().is_empty());
 }
+
+#[test]
+fn test_smart_list_enter_continuation_and_cancellation() {
+    use mandu_mobile::editor_lists::process_smart_list_input;
+
+    // 1. Enter no fim de item com texto adiciona próximo número
+    let old1 = "1. Primeiro item";
+    let new1 = "1. Primeiro item\n";
+    let res1 = process_smart_list_input(old1, new1);
+    assert_eq!(res1, "1. Primeiro item\n2. ");
+
+    // 2. Enter no meio de uma lista com itens posteriores
+    let old2 = "1. Primeiro\n2. Segundo";
+    let new2 = "1. Primeiro\n\n2. Segundo";
+    let res2 = process_smart_list_input(old2, new2);
+    assert_eq!(res2, "1. Primeiro\n2. \n3. Segundo");
+
+    // 3. Enter em item vazio encerra a lista
+    let old3 = "1. Primeiro\n2. ";
+    let new3 = "1. Primeiro\n2. \n";
+    let res3 = process_smart_list_input(old3, new3);
+    assert_eq!(res3, "1. Primeiro\n\n");
+
+    // 4. Checklist continua checklist
+    let old4 = "- [ ] Comprar café";
+    let new4 = "- [ ] Comprar café\n";
+    let res4 = process_smart_list_input(old4, new4);
+    assert_eq!(res4, "- [ ] Comprar café\n- [ ] ");
+
+    // 5. Checklist vazia encerra ao dar Enter
+    let old5 = "- [ ] ";
+    let new5 = "- [ ] \n";
+    let res5 = process_smart_list_input(old5, new5);
+    assert_eq!(res5, "\n");
+}
+
+#[test]
+fn test_smart_list_deletion_renumbers_remaining() {
+    use mandu_mobile::editor_lists::process_smart_list_input;
+
+    // Linha intermediária removida renumera a lista
+    let old = "1. Um\n2. Dois\n3. Tres\n";
+    let new = "1. Um\n3. Tres\n";
+    let res = process_smart_list_input(old, new);
+    assert_eq!(res, "1. Um\n2. Tres\n");
+}
+
+#[test]
+fn test_toolbar_renumber_button_definition() {
+    let toolbar_src = include_str!("../src/components/toolbar.rs");
+    assert!(
+        toolbar_src.contains("🔢 Renumerar") || toolbar_src.contains("Renumerar"),
+        "Toolbar deve exibir botao claro de renumerar listas"
+    );
+    assert!(
+        toolbar_src.contains("reorder_list"),
+        "Acao do botao deve ser reorder_list"
+    );
+}
