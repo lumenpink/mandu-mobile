@@ -25,6 +25,26 @@ fn test_mutation_save_without_active_note_returns_error() {
 }
 
 #[test]
+fn test_mutation_subfolder_traversal_and_nesting() {
+    let dir = tempdir().expect("temp dir");
+    let mut state = MobileState::new(dir.path());
+
+    // 1. Path traversal deve falhar
+    let err_res = state.create_note_in_folder("../escape", "perigo", "conteudo");
+    assert!(err_res.is_err());
+    assert_eq!(err_res.unwrap_err(), "Caminho de pasta inválido");
+
+    // 2. Criação em subpasta aninhada profunda deve criar pastas e salvar
+    state
+        .create_note_in_folder("faculdade/semestre1/calculo", "aula1", "# Derivadas")
+        .expect("criar pasta aninhada");
+
+    assert!(dir.path().join("faculdade/semestre1/calculo/aula1.md").exists());
+    let subfolders = state.available_subfolders();
+    assert!(subfolders.contains(&"faculdade/semestre1/calculo".to_string()));
+}
+
+#[test]
 fn test_mutation_filter_notes_case_insensitive() {
     let dir = tempdir().expect("temp dir");
     let mut state = MobileState::new(dir.path());
