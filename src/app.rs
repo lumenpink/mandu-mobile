@@ -14,7 +14,7 @@ pub fn App(props: AppProps) -> Element {
     let vault_dir = props
         .initial_vault
         .clone()
-        .unwrap_or_else(|| PathBuf::from("notes"));
+        .unwrap_or_else(crate::state::resolve_default_vault_path);
     let mut state = use_signal(move || MobileState::new(vault_dir));
 
     let current_title = state()
@@ -94,7 +94,12 @@ pub fn App(props: AppProps) -> Element {
                     button {
                         style: "background: #50fa7b; color: #1e1f29; border: none; font-weight: bold; border-radius: 6px; padding: 6px 12px; cursor: pointer;",
                         onclick: move |_| {
-                            let _ = state.write().save_or_prompt();
+                            let mut st = state.write();
+                            if st.save_or_prompt() {
+                                if let Err(e) = st.save_current_note() {
+                                    st.status = format!("Erro ao salvar: {e}");
+                                }
+                            }
                         },
                         "Salvar"
                     }
@@ -168,9 +173,13 @@ pub fn App(props: AppProps) -> Element {
             if state().show_save_as_modal {
                 SaveAsModal {
                     suggested_title: state().suggested_title(),
-                    on_save: move |t: String| {
+                    available_folders: state().available_subfolders(),
+                    on_save: move |(folder, title): (String, String)| {
                         let c = state().buffer.clone();
-                        let _ = state.write().create_note_with_content(&t, &c);
+                        let mut st = state.write();
+                        if let Err(e) = st.create_note_in_folder(&folder, &title, &c) {
+                            st.status = format!("Erro ao salvar: {e}");
+                        }
                     },
                     on_cancel: move |_| {
                         state.write().show_save_as_modal = false;

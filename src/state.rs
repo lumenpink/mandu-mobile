@@ -15,6 +15,42 @@ pub struct NoteEntry {
     pub relative_path: String,
 }
 
+/// Resolve o caminho canônico e gravável para o cofre padrão.
+/// No Android, evita o diretório raiz somente-leitura (cwd `/`) e prioriza o armazenamento interno.
+#[must_use]
+pub fn resolve_default_vault_path() -> PathBuf {
+    if let Some(env_vault) = std::env::var_os("MANDU_VAULT") {
+        let p = PathBuf::from(env_vault);
+        if !p.as_os_str().is_empty() {
+            return p;
+        }
+    }
+
+    // 1. Armazenamento interno da aplicação Android
+    for android_candidate in [
+        "/data/data/in.twolp.mandu/files/notes",
+        "/data/user/0/in.twolp.mandu/files/notes",
+    ] {
+        let path = PathBuf::from(android_candidate);
+        if let Some(parent) = path.parent() {
+            if parent.exists() {
+                return path;
+            }
+        }
+    }
+
+    // 2. Variável de ambiente HOME
+    if let Some(home) = std::env::var_os("HOME") {
+        let home_path = PathBuf::from(home);
+        if home_path.exists() {
+            return home_path.join("notes");
+        }
+    }
+
+    // 3. Fallback relativo
+    PathBuf::from("notes")
+}
+
 #[derive(Debug, Clone)]
 pub struct MobileState {
     pub vault_path: PathBuf,
@@ -68,34 +104,74 @@ impl MobileState {
             let _ = fs::create_dir_all(&self.vault_path);
         }
 
-        if let Ok(entries) = fs::read_dir(&self.vault_path) {
-            for entry in entries.flatten() {
-                let p = entry.path();
-                if p.is_file() && p.extension().map(|e| e == "md").unwrap_or(false) {
-                    let file_name = p
-                        .file_name()
-                        .and_then(|n| n.to_str())
-                        .unwrap_or("sem_titulo.md");
-                    let title = p
-                        .file_stem()
-                        .and_then(|s| s.to_str())
-                        .unwrap_or(file_name)
-                        .to_string();
-
-                    self.notes.push(NoteEntry {
-                        title,
-                        path: p.clone(),
-                        relative_path: file_name.to_string(),
-                    });
-                }
-            }
-        }
-
+        Self::scan_dir_recursive(&self.vault_path, &self.vault_path, &mut self.notes);
         self.notes.sort_by(|a, b| a.title.cmp(&b.title));
 
         if self.active_note.is_none() && !self.notes.is_empty() {
             let first = self.notes[0].clone();
             self.select_note(&first.path);
+        }
+    }
+
+    fn scan_dir_recursive(root: &Path, dir: &Path, notes: &mut Vec<NoteEntry>) {
+        if let Ok(entries) = fs::read_dir(dir) {
+            for entry in entries.flatten() {
+                let p = entry.path();
+                if p.is_dir() {
+                    Self::scan_dir_recursive(root, &p, notes);
+                } else if p.is_file() && p.extension().map(|e| e == "md").unwrap_or(false) {
+                    let relative_path = p
+                        .strip_prefix(root)
+                        .ok()
+                        .and_then(|rel| rel.to_str())
+                        .map(ToString::to_string)
+                        .unwrap_or_else(|| {
+                            p.file_name()
+                                .and_then(|n| n.to_str())
+                                .unwrap_or("sem_titulo.md")
+                                .to_string()
+                        });
+
+                    let title = p
+                        .file_stem()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or(&relative_path)
+                        .to_string();
+
+                    notes.push(NoteEntry {
+                        title,
+                        path: p,
+                        relative_path,
+                    });
+                }
+            }
+        }
+    }
+
+    #[must_use]
+    pub fn available_subfolders(&self) -> Vec<String> {
+        let mut subfolders = Vec::new();
+        Self::collect_subfolders_recursive(&self.vault_path, &self.vault_path, &mut subfolders);
+        subfolders.sort();
+        subfolders.dedup();
+        subfolders
+    }
+
+    fn collect_subfolders_recursive(root: &Path, dir: &Path, subfolders: &mut Vec<String>) {
+        if let Ok(entries) = fs::read_dir(dir) {
+            for entry in entries.flatten() {
+                let p = entry.path();
+                if p.is_dir() {
+                    if let Ok(rel) = p.strip_prefix(root) {
+                        if let Some(s) = rel.to_str() {
+                            if !s.is_empty() {
+                                subfolders.push(s.to_string());
+                            }
+                        }
+                    }
+                    Self::collect_subfolders_recursive(root, &p, subfolders);
+                }
+            }
         }
     }
 
@@ -161,21 +237,41 @@ impl MobileState {
         "sem_titulo".to_string()
     }
 
-    pub fn create_note_with_content(&mut self, title: &str, content: &str) -> Result<(), String> {
+    pub fn create_note_in_folder(
+        &mut self,
+        folder: &str,
+        title: &str,
+        content: &str,
+    ) -> Result<(), String> {
         let clean_title = title.trim();
         if clean_title.is_empty() {
             return Err("Título não pode ser vazio".to_string());
         }
 
+        let clean_folder = folder.trim().trim_matches('/');
+        let target_dir = if clean_folder.is_empty() {
+            self.vault_path.clone()
+        } else {
+            if clean_folder.contains("..") {
+                return Err("Caminho de pasta inválido".to_string());
+            }
+            self.vault_path.join(clean_folder)
+        };
+
+        if !target_dir.exists() {
+            fs::create_dir_all(&target_dir)
+                .map_err(|e| format!("Erro ao criar diretório: {e}"))?;
+        }
+
         let file_name = format!("{clean_title}.md");
-        let path = self.vault_path.join(&file_name);
+        let path = target_dir.join(&file_name);
         let normalized = if content.ends_with('\n') {
             content.to_string()
         } else {
             format!("{content}\n")
         };
 
-        fs::write(&path, &normalized).map_err(|e| e.to_string())?;
+        fs::write(&path, &normalized).map_err(|e| format!("Erro ao gravar arquivo: {e}"))?;
         self.scan_vault();
         self.select_note(&path);
         self.buffer = normalized;
@@ -183,6 +279,10 @@ impl MobileState {
         self.show_save_as_modal = false;
         self.status = "✓ Salvo".to_string();
         Ok(())
+    }
+
+    pub fn create_note_with_content(&mut self, title: &str, content: &str) -> Result<(), String> {
+        self.create_note_in_folder("", title, content)
     }
 
     pub fn create_note(&mut self, title: &str) -> Result<(), String> {
