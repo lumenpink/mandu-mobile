@@ -353,14 +353,16 @@ fn test_package_apk_script_injects_android_launcher_icons() {
 fn test_app_header_renders_official_brand_icon() {
     let root = repo_root();
     let app_rs = fs::read_to_string(root.join("src/app.rs")).expect("ler src/app.rs");
+    let assets_rs = fs::read_to_string(root.join("src/assets.rs")).unwrap_or_default();
+    let combined = format!("{app_rs}\n{assets_rs}");
 
     assert!(
         app_rs.contains("MANDU_ICON_DATA_URI"),
         "src/app.rs deve conter a constante MANDU_ICON_DATA_URI com o asset oficial embutido"
     );
     assert!(
-        app_rs.contains("data:image/png;base64,"),
-        "src/app.rs deve embutir o ícone via Data URI Base64 para exibição hermética no Android WebView"
+        combined.contains("data:image/png;base64,"),
+        "deve embutir o ícone via Data URI Base64 para exibição hermética no Android WebView"
     );
 
     // O ícone deve estar posicionado na ponta direita do header (após a visualização de modos), não no bloco esquerdo

@@ -1,10 +1,11 @@
 pub mod app;
+pub mod assets;
 pub mod components;
 pub mod editor_lists;
 pub mod provider;
 pub mod state;
 
-pub use app::{App, AppProps};
+pub use app::{App, AppProps, MANDU_ICON_DATA_URI};
 pub use provider::{
     LocalVaultProvider, NotePayload, ProviderError, RemoteVaultProvider, VaultItem, VaultProvider,
 };

@@ -1,3 +1,4 @@
+pub use crate::assets::MANDU_ICON_DATA_URI;
 use crate::components::{NoteEditor, NotePreview, SaveAsModal, VaultDrawer};
 use crate::state::{MobileState, ViewMode};
 use dioxus::prelude::*;
@@ -37,11 +38,6 @@ pub fn App(props: AppProps) -> Element {
                 style: "display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; background: #18191f; border-bottom: 1px solid #2d3039;",
                 div {
                     style: "display: flex; align-items: center; gap: 10px;",
-                    img {
-                        src: "icon.png",
-                        alt: "Mandu",
-                        style: "width: 24px; height: 24px; border-radius: 6px; object-fit: contain; flex-shrink: 0;",
-                    }
                     button {
                         style: "background: #282a36; color: #f8f8f2; border: 1px solid #44475a; border-radius: 6px; padding: 6px 10px; cursor: pointer;",
                         onclick: move |_| {
@@ -61,7 +57,7 @@ pub fn App(props: AppProps) -> Element {
                     }
                 }
                 div {
-                    style: "display: flex; gap: 8px;",
+                    style: "display: flex; align-items: center; gap: 8px;",
                     button {
                         style: if mode == ViewMode::Editor {
                             "background: #bd93f9; color: #1e1f29; border: none; font-weight: bold; border-radius: 6px; padding: 6px 12px; cursor: pointer;"
@@ -101,6 +97,11 @@ pub fn App(props: AppProps) -> Element {
                             let _ = state.write().save_or_prompt();
                         },
                         "Salvar"
+                    }
+                    img {
+                        src: "{MANDU_ICON_DATA_URI}",
+                        alt: "Mandu",
+                        style: "width: 28px; height: 28px; border-radius: 6px; object-fit: contain; flex-shrink: 0; margin-left: 6px;",
                     }
                 }
             }
