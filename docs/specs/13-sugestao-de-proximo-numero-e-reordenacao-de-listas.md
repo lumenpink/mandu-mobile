@@ -37,3 +37,8 @@ Implementar na edição móvel do Mandu suporte inteligente para listas ordenada
 2. **Isolamento em `src/editor_lists.rs`**:
    - O algoritmo é 100% puro, sem efeitos colaterais de I/O ou dependência direta de Dioxus. Pode ser testado e reutilizado em qualquer camada de UI ou CLI.
 
+### 7. Laudo de Resolução (Fase 9)
+- Status: Concluído e aprovado no Quality Gate (Fase 8).
+- Implementado `src/editor_lists.rs` com detecção pura de prefixos de listas (`parse_list_prefix`), algoritmo de lookback para reordenação de listas contíguas e aninhadas (`reorder_all_ordered_lists`) e atalhos na `QuickToolbar`.
+
+
