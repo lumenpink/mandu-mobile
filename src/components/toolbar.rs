@@ -12,7 +12,11 @@ pub fn QuickToolbar(props: QuickToolbarProps) -> Element {
         ("#", "heading", "Cabeçalho"),
         ("- [ ]", "task", "Tarefa"),
         ("1.", "ordered_list", "Lista Numerada"),
-        ("🔢 Renumerar", "reorder_list", "Organizar e Renumerar Listas"),
+        (
+            "🔢 Renumerar",
+            "reorder_list",
+            "Organizar e Renumerar Listas",
+        ),
         ("**B**", "bold", "Negrito"),
         ("*I*", "italic", "Itálico"),
         ("$fx$", "math", "Fórmula"),

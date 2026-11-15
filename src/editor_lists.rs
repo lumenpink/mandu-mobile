@@ -182,7 +182,10 @@ pub fn process_smart_list_input(old_text: &str, new_text: &str) -> String {
         let inserted = &new_text[insert_pos..new_len - suffix_len];
 
         if inserted == "\n" {
-            let line_start = old_text[..insert_pos].rfind('\n').map(|i| i + 1).unwrap_or(0);
+            let line_start = old_text[..insert_pos]
+                .rfind('\n')
+                .map(|i| i + 1)
+                .unwrap_or(0);
             let line_end = old_text[insert_pos..]
                 .find('\n')
                 .map(|i| insert_pos + i)
