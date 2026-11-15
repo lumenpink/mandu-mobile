@@ -30,3 +30,10 @@ Implementar na edição móvel do Mandu suporte inteligente para listas ordenada
    - Testar detecção de prefixos, reordenação de listas simples e aninhadas (com tabs e espaços).
    - Testar ação de toolbar `reorder_list`.
    - Testar mutantes em `tests/mobile_mutation_edge_cases_test.rs`.
+
+### 6. Decisões de Refactor e Arquitetura (Natasha)
+1. **Varredura Retrospectiva Consciente de Indentação (Lookback)**:
+   - Para suportar listas com sublistas aninhadas (ex: item A com subitens A1, A2 e posterior item B no nível raiz), o algoritmo de reordenação busca retrospectivamente o item predecessor de mesma indentação exata, interrompendo se encontrar uma linha não vazia de indentação menor ou igual. Isso evita reiniciar contadores indevidamente quando há sublistas.
+2. **Isolamento em `src/editor_lists.rs`**:
+   - O algoritmo é 100% puro, sem efeitos colaterais de I/O ou dependência direta de Dioxus. Pode ser testado e reutilizado em qualquer camada de UI ou CLI.
+
