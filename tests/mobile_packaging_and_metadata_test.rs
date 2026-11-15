@@ -326,6 +326,10 @@ fn test_package_apk_script_injects_android_launcher_icons() {
         script_content.contains("ic_launcher.png") && script_content.contains("res/mipmap"),
         "scripts/package-apk.sh deve injetar o icone oficial nos mipmaps do Android"
     );
+    assert!(
+        script_content.contains("ic_launcher*.webp") && script_content.contains("mipmap-anydpi-v26"),
+        "scripts/package-apk.sh deve remover webp conflitantes e adaptive icons legados do robô Android"
+    );
 }
 
 #[test]
