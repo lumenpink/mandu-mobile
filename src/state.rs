@@ -204,6 +204,16 @@ impl MobileState {
                 }
                 self.buffer.push_str("- [ ] ");
             }
+            "ordered_list" => {
+                if !self.buffer.ends_with('\n') && !self.buffer.is_empty() {
+                    self.buffer.push('\n');
+                }
+                self.buffer.push_str("1. ");
+            }
+            "reorder_list" => {
+                self.buffer = crate::editor_lists::reorder_all_ordered_lists(&self.buffer);
+                self.status = "✓ Listas reordenadas".to_string();
+            }
             "bold" => {
                 self.buffer.push_str("**negrito**");
             }

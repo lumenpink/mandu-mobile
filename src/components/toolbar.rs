@@ -11,6 +11,8 @@ pub fn QuickToolbar(props: QuickToolbarProps) -> Element {
         ("[[ ]]", "wikilink", "Wiki Link"),
         ("#", "heading", "Cabeçalho"),
         ("- [ ]", "task", "Tarefa"),
+        ("1.", "ordered_list", "Lista Numerada"),
+        ("1. 2. 3.", "reorder_list", "Reordenar Listas"),
         ("**B**", "bold", "Negrito"),
         ("*I*", "italic", "Itálico"),
         ("$fx$", "math", "Fórmula"),
