@@ -437,3 +437,25 @@ fn test_mutation_editor_lists_strict_grammar_edge_cases() {
     let bullet_plus = parse_list_prefix("+ item mais").expect("bullet +");
     assert_eq!(bullet_plus.kind, ListKind::Unordered('+'));
 }
+
+#[test]
+fn test_mutation_vault_path_switching_isolation_and_creation() {
+    let dir = tempdir().expect("temp dir");
+    let mut state = MobileState::new(dir.path().join("cofre_a"));
+    state.buffer = "conteudo sujo nao salvo".to_string();
+    state.is_dirty = true;
+
+    // Novo caminho que nao existe ainda
+    let new_path = dir.path().join("cofre_b/subpasta");
+    assert!(!new_path.exists());
+
+    state
+        .set_vault_path(&new_path)
+        .expect("deve criar e alternar");
+    assert!(new_path.exists(), "set_vault_path deve criar pastas");
+    assert!(!state.is_dirty, "Troca de cofre deve resetar is_dirty");
+    assert!(state.buffer.is_empty(), "Buffer deve ser limpo");
+    assert!(state.active_note.is_none());
+    assert_eq!(state.notes.len(), 0);
+}
+
