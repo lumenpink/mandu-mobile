@@ -171,3 +171,24 @@ fn test_toolbar_ordered_list_and_reorder_actions() {
     assert_eq!(state.buffer, "1. A\n2. B\n3. C\n");
     assert_eq!(state.status, "✓ Listas reordenadas");
 }
+
+#[test]
+fn test_switch_vault_path_dynamically() {
+    let dir1 = tempdir().expect("temp dir 1");
+    let dir2 = tempdir().expect("temp dir 2");
+
+    fs::write(dir1.path().join("nota_cofre1.md"), "# Cofre 1").expect("write 1");
+    fs::write(dir2.path().join("nota_cofre2.md"), "# Cofre 2").expect("write 2");
+
+    let mut state = MobileState::new(dir1.path());
+    assert_eq!(state.notes.len(), 1);
+    assert_eq!(state.notes[0].title, "nota_cofre1");
+
+    state.set_vault_path(dir2.path()).expect("trocar de cofre");
+    assert_eq!(state.vault_path, dir2.path());
+    assert_eq!(state.notes.len(), 1);
+    assert_eq!(state.notes[0].title, "nota_cofre2");
+    assert_eq!(state.active_note.as_ref().unwrap().title, "nota_cofre2");
+    assert!(state.buffer.contains("# Cofre 2"));
+}
+
