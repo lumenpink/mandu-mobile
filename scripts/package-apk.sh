@@ -108,10 +108,15 @@ if [ -n "${ANDROID_NDK_HOME:-}" ]; then
     echo "-> ANDROID_NDK_HOME: $ANDROID_NDK_HOME"
 fi
 
-# 1. Compilacao multi-alvo (aarch64 e x86_64) via Dioxus CLI (dx)
+# 1. Compilacao do alvo Android via Dioxus CLI (dx)
 BUILT_WITH_DX=false
 if command -v sccache >/dev/null 2>&1; then
     export RUSTC_WRAPPER="$(command -v sccache)"
+    # Priorizar cache de alta velocidade no SSD (/var/cache/sccache)
+    if [ -d "/var/cache/sccache" ] && [ -w "/var/cache/sccache" ]; then
+        export SCCACHE_DIR="/var/cache/sccache"
+    fi
+    export SCCACHE_DIRECT="true"
 fi
 export CARGO_INCREMENTAL="0"
 
@@ -121,16 +126,18 @@ if command -v dx >/dev/null 2>&1 && [ -d "$CRATE_DIR" ]; then
     # Pre-limpeza de arquivos de template conflitantes em builds anteriores
     find "$REPO_ROOT/target" "$CRATE_DIR/target" -name "ic_launcher*.webp" -delete 2>/dev/null || true
 
-    # Compilar aarch64 (ARM64 para dispositivos móveis)
+    # Compilar aarch64 (ARM64 padrão canônico para dispositivos móveis)
     if rustup target list 2>/dev/null | grep -q 'aarch64-linux-android (installed)'; then
         echo "  -> Compilando alvo nativo: aarch64-linux-android..."
         (cd "$CRATE_DIR" && dx build --android --renderer webview --release --target aarch64-linux-android) || echo "Aviso: dx build aarch64 reportou avisos"
     fi
 
-    # Compilar x86_64 (emuladores e desktops)
-    if rustup target list 2>/dev/null | grep -q 'x86_64-linux-android (installed)'; then
-        echo "  -> Compilando alvo nativo: x86_64-linux-android..."
-        (cd "$CRATE_DIR" && dx build --android --renderer webview --release --target x86_64-linux-android) || echo "Aviso: dx build x86_64 reportou avisos"
+    # Compilar x86_64 apenas sob demanda (emuladores de desktop) para poupar CPU/RAM do runner
+    if [ "${COMPILE_X86_64:-false}" = "true" ] || [ "${BUILD_ALL_ARCHS:-false}" = "true" ]; then
+        if rustup target list 2>/dev/null | grep -q 'x86_64-linux-android (installed)'; then
+            echo "  -> Compilando alvo opcional: x86_64-linux-android..."
+            (cd "$CRATE_DIR" && dx build --android --renderer webview --release --target x86_64-linux-android) || echo "Aviso: dx build x86_64 reportou avisos"
+        fi
     fi
 
     # Localizar o projeto Android gerado pelo Dioxus
