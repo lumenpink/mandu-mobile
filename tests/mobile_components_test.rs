@@ -191,3 +191,35 @@ fn test_switch_vault_path_dynamically() {
     assert_eq!(state.active_note.as_ref().unwrap().title, "nota_cofre2");
     assert!(state.buffer.contains("# Cofre 2"));
 }
+
+#[test]
+fn test_vault_recursive_scan_and_subfolder_creation() {
+    let dir = tempdir().expect("temp dir");
+    let vault_path = dir.path().to_path_buf();
+    let sub = vault_path.join("projetos");
+    fs::create_dir_all(&sub).expect("create subfolder");
+    fs::write(sub.join("mandu.md"), "# Mandu Core").expect("write sub note");
+
+    let mut state = MobileState::new(&vault_path);
+    assert_eq!(state.notes.len(), 1);
+    assert_eq!(state.notes[0].relative_path, "projetos/mandu.md");
+    assert_eq!(state.notes[0].title, "mandu");
+
+    let subfolders = state.available_subfolders();
+    assert!(subfolders.contains(&"projetos".to_string()));
+
+    state
+        .create_note_in_folder("ideias", "mobile", "# Ideias Mobile")
+        .expect("create in folder");
+
+    assert!(vault_path.join("ideias/mobile.md").exists());
+    let subfolders_after = state.available_subfolders();
+    assert!(subfolders_after.contains(&"ideias".to_string()));
+    assert_eq!(state.notes.len(), 2);
+}
+
+#[test]
+fn test_resolve_default_vault_path_behavior() {
+    let path = mandu_mobile::state::resolve_default_vault_path();
+    assert!(!path.as_os_str().is_empty());
+}
