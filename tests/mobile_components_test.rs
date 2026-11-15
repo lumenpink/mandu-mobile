@@ -128,7 +128,7 @@ fn test_view_mode_split_transition_and_layout() {
 #[test]
 fn test_editor_lists_parsing_and_reordering() {
     use mandu_mobile::editor_lists::{
-        continue_smart_list, parse_list_prefix, reorder_all_ordered_lists, ListKind,
+        ListKind, continue_smart_list, parse_list_prefix, reorder_all_ordered_lists,
     };
 
     // 1. Parsing
@@ -171,4 +171,3 @@ fn test_toolbar_ordered_list_and_reorder_actions() {
     assert_eq!(state.buffer, "1. A\n2. B\n3. C\n");
     assert_eq!(state.status, "✓ Listas reordenadas");
 }
-

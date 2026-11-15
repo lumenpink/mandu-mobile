@@ -57,14 +57,15 @@ pub fn parse_list_prefix(line: &str) -> Option<ListPrefixInfo> {
         .chars()
         .take_while(char::is_ascii_digit)
         .count();
-    if digits_len > 0 && after_indent[digits_len..].starts_with(". ") {
-        if let Ok(num) = after_indent[..digits_len].parse::<usize>() {
-            return Some(ListPrefixInfo {
-                indent,
-                kind: ListKind::Ordered(num),
-                marker_len: indent_len + digits_len + 2,
-            });
-        }
+    if digits_len > 0
+        && after_indent[digits_len..].starts_with(". ")
+        && let Ok(num) = after_indent[..digits_len].parse::<usize>()
+    {
+        return Some(ListPrefixInfo {
+            indent,
+            kind: ListKind::Ordered(num),
+            marker_len: indent_len + digits_len + 2,
+        });
     }
 
     None
@@ -78,15 +79,14 @@ pub fn renumber_ordered_list(
     mut next_seq: usize,
 ) {
     for line in lines.iter_mut().skip(start_row) {
-        if let Some(info) = parse_list_prefix(line) {
-            if info.indent == expected_indent {
-                if let ListKind::Ordered(_) = info.kind {
-                    let content = &line[info.marker_len..];
-                    *line = format!("{}{next_seq}. {content}", info.indent);
-                    next_seq += 1;
-                    continue;
-                }
-            }
+        if let Some(info) = parse_list_prefix(line)
+            && info.indent == expected_indent
+            && let ListKind::Ordered(_) = info.kind
+        {
+            let content = &line[info.marker_len..];
+            *line = format!("{}{next_seq}. {content}", info.indent);
+            next_seq += 1;
+            continue;
         }
         break;
     }
@@ -98,38 +98,38 @@ pub fn reorder_all_ordered_lists(text: &str) -> String {
     let mut lines: Vec<String> = text.lines().map(ToString::to_string).collect();
 
     for i in 0..lines.len() {
-        if let Some(info) = parse_list_prefix(&lines[i]) {
-            if let ListKind::Ordered(_) = info.kind {
-                let mut prev_num = None;
-                for prev_line in lines[..i].iter().rev() {
-                    let trimmed = prev_line.trim();
-                    if trimmed.is_empty() {
-                        continue;
+        if let Some(info) = parse_list_prefix(&lines[i])
+            && let ListKind::Ordered(_) = info.kind
+        {
+            let mut prev_num = None;
+            for prev_line in lines[..i].iter().rev() {
+                let trimmed = prev_line.trim();
+                if trimmed.is_empty() {
+                    continue;
+                }
+                if let Some(prev_info) = parse_list_prefix(prev_line) {
+                    if prev_info.indent == info.indent {
+                        if let ListKind::Ordered(num) = prev_info.kind {
+                            prev_num = Some(num);
+                        }
+                        break;
+                    } else if prev_info.indent.len() < info.indent.len() {
+                        break;
                     }
-                    if let Some(prev_info) = parse_list_prefix(prev_line) {
-                        if prev_info.indent == info.indent {
-                            if let ListKind::Ordered(num) = prev_info.kind {
-                                prev_num = Some(num);
-                            }
-                            break;
-                        } else if prev_info.indent.len() < info.indent.len() {
-                            break;
-                        }
-                    } else {
-                        let line_indent_len = prev_line
-                            .chars()
-                            .take_while(|c| *c == ' ' || *c == '\t')
-                            .count();
-                        if line_indent_len <= info.indent.len() {
-                            break;
-                        }
+                } else {
+                    let line_indent_len = prev_line
+                        .chars()
+                        .take_while(|c| *c == ' ' || *c == '\t')
+                        .count();
+                    if line_indent_len <= info.indent.len() {
+                        break;
                     }
                 }
-
-                let next_seq = prev_num.map(|n| n + 1).unwrap_or(1);
-                let content = &lines[i][info.marker_len..];
-                lines[i] = format!("{}{next_seq}. {content}", info.indent);
             }
+
+            let next_seq = prev_num.map(|n| n + 1).unwrap_or(1);
+            let content = &lines[i][info.marker_len..];
+            lines[i] = format!("{}{next_seq}. {content}", info.indent);
         }
     }
 

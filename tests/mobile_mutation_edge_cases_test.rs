@@ -419,7 +419,7 @@ fn test_mutation_view_mode_split_state_preservation() {
 
 #[test]
 fn test_mutation_editor_lists_strict_grammar_edge_cases() {
-    use mandu_mobile::editor_lists::{parse_list_prefix, ListKind};
+    use mandu_mobile::editor_lists::{ListKind, parse_list_prefix};
 
     // Falsos positivos não devem ser detectados como lista
     assert!(parse_list_prefix("123 texto sem ponto").is_none());
@@ -437,4 +437,3 @@ fn test_mutation_editor_lists_strict_grammar_edge_cases() {
     let bullet_plus = parse_list_prefix("+ item mais").expect("bullet +");
     assert_eq!(bullet_plus.kind, ListKind::Unordered('+'));
 }
-
