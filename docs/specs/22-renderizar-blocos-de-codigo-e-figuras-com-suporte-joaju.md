@@ -41,4 +41,4 @@ Conforme definido na arquitetura do ecossistema, o `joaju` é a Fonte Única da 
 - Suporte nativo a cartões poéticos de Lírica com análise métrica.
 - Renderização de diagramas SVG (`wireframe`, `sequence`, `graph`).
 - Envelopamento semântico de blocos de código com linguagem e figuras com `<figure><figcaption>`.
-- 65 testes automatizados aprovados no Quality Gate.
+- 65 testes automatizados aprovados no Quality Gate nativo.
