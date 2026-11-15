@@ -372,3 +372,19 @@ fn test_app_root_viewport_dvh_and_fullscreen_style() {
         "src/app.rs deve configurar viewport imersiva com 100dvh e inset: 0"
     );
 }
+
+#[test]
+fn test_package_apk_script_enables_sccache_dynamically() {
+    let root = repo_root();
+    let script_path = root.join("scripts/package-apk.sh");
+    let script_content = fs::read_to_string(&script_path).expect("ler script");
+
+    assert!(
+        script_content.contains("command -v sccache") && script_content.contains("RUSTC_WRAPPER"),
+        "scripts/package-apk.sh deve detectar e reabilitar sccache dinamicamente"
+    );
+    assert!(
+        !script_content.contains("export RUSTC_WRAPPER=\"\""),
+        "scripts/package-apk.sh não deve forçar RUSTC_WRAPPER vazio indiscriminadamente"
+    );
+}
