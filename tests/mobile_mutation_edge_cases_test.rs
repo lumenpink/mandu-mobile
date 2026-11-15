@@ -141,6 +141,26 @@ fn test_mutation_markdown_tables_and_joaju_blocks_html() {
 }
 
 #[test]
+fn test_mutation_preview_joaju_diagrams_typst_and_fallback() {
+    // 1. Diagramas Sequence e Graph
+    let seq_md = "```sequence\nAlice -> Bob: Oi\n```";
+    let seq_html = markdown_to_html(seq_md);
+    assert!(seq_html.contains("<svg"));
+    assert!(seq_html.contains("data-engine=\"sequence\""));
+
+    let graph_md = "```graph\nA -> B\n```";
+    let graph_html = markdown_to_html(graph_md);
+    assert!(graph_html.contains("<svg"));
+    assert!(graph_html.contains("data-engine=\"graph\""));
+
+    // 2. Typst
+    let typst_md = "```typst\n#text(red)[Alerta]\n```";
+    let typst_html = markdown_to_html(typst_md);
+    assert!(typst_html.contains("joaju-typst-block"));
+    assert!(typst_html.contains("data-language=\"typst\""));
+}
+
+#[test]
 fn test_mutation_packaging_script_handles_both_monorepo_and_standalone() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"));
     let script_path = root.join("scripts/package-apk.sh");
