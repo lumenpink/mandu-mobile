@@ -482,3 +482,34 @@ fn test_mutation_vault_path_switching_isolation_and_creation() {
     assert!(state.active_note.is_none());
     assert_eq!(state.notes.len(), 0);
 }
+
+#[test]
+fn test_mutation_smart_list_enter_and_reorder_edge_cases() {
+    use mandu_mobile::editor_lists::process_smart_list_input;
+
+    // 1. Linha de texto comum não deve adicionar prefixos no Enter
+    let old_text = "# Cabeçalho\nParágrafo regular sem lista";
+    let new_text = "# Cabeçalho\nParágrafo regular sem lista\n";
+    let res = process_smart_list_input(old_text, new_text);
+    assert_eq!(res, "# Cabeçalho\nParágrafo regular sem lista\n");
+
+    // 2. Indentação com espaços múltiplos é preservada na continuidade
+    let old_indented = "    1. Sub-item nivel 2";
+    let new_indented = "    1. Sub-item nivel 2\n";
+    let res_indented = process_smart_list_input(old_indented, new_indented);
+    assert_eq!(res_indented, "    1. Sub-item nivel 2\n    2. ");
+
+    // 3. Digitação no meio da linha (não-Enter) não corrompe conteúdo
+    let old_mid = "1. Item simples";
+    let new_mid = "1. Item muito simples";
+    let res_mid = process_smart_list_input(old_mid, new_mid);
+    assert_eq!(res_mid, "1. Item muito simples");
+
+    // 4. Múltiplas listas ordenadas separadas por parágrafo reordenam independentemente
+    let multi_list = "1. Bloco 1 Item 1\n5. Bloco 1 Item 2\n\nTexto entre blocos\n\n1. Bloco 2 Item 1\n9. Bloco 2 Item 2";
+    let reordered = mandu_mobile::editor_lists::reorder_all_ordered_lists(multi_list);
+    assert_eq!(
+        reordered,
+        "1. Bloco 1 Item 1\n2. Bloco 1 Item 2\n\nTexto entre blocos\n\n1. Bloco 2 Item 1\n2. Bloco 2 Item 2"
+    );
+}
