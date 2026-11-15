@@ -188,6 +188,9 @@ pub fn App(props: AppProps) -> Element {
                     on_create_note: move |t: String| {
                         let _ = state.write().create_note(&t);
                     },
+                    on_change_vault: move |p: PathBuf| {
+                        let _ = state.write().set_vault_path(p);
+                    },
                     on_close: move |_| {
                         state.write().show_vault_drawer = false;
                     },

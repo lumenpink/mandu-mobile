@@ -8,6 +8,7 @@ pub struct VaultDrawerProps {
     pub current_vault_path: PathBuf,
     pub on_select_note: EventHandler<PathBuf>,
     pub on_create_note: EventHandler<String>,
+    pub on_change_vault: EventHandler<PathBuf>,
     pub on_close: EventHandler<()>,
 }
 
@@ -15,6 +16,8 @@ pub struct VaultDrawerProps {
 pub fn VaultDrawer(props: VaultDrawerProps) -> Element {
     let mut new_title = use_signal(String::new);
     let mut search = use_signal(String::new);
+    let mut vault_path_input =
+        use_signal(|| props.current_vault_path.to_string_lossy().to_string());
 
     let filtered: Vec<_> = props
         .notes
@@ -33,7 +36,7 @@ pub fn VaultDrawer(props: VaultDrawerProps) -> Element {
             div {
                 style: "width: 80%; max-width: 360px; height: 100%; background: #18191f; border-right: 1px solid #2d3039; display: flex; flex-direction: column; padding: 16px; box-sizing: border-box;",
                 div {
-                    style: "display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;",
+                    style: "display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;",
                     h2 {
                         style: "color: #f8f8f2; font-size: 18px; margin: 0;",
                         "Notas no Cofre"
@@ -42,6 +45,31 @@ pub fn VaultDrawer(props: VaultDrawerProps) -> Element {
                         style: "background: transparent; color: #8be9fd; border: none; font-size: 18px; cursor: pointer;",
                         onclick: move |_| props.on_close.call(()),
                         "✕"
+                    }
+                }
+                div {
+                    style: "margin-bottom: 12px; font-size: 12px; color: #6272a4; word-break: break-all;",
+                    span { style: "color: #bd93f9; font-weight: bold;", "📁 Cofre: " }
+                    span { "{props.current_vault_path.display()}" }
+                }
+                div {
+                    style: "display: flex; gap: 6px; margin-bottom: 12px;",
+                    input {
+                        r#type: "text",
+                        placeholder: "Caminho do cofre...",
+                        value: "{vault_path_input}",
+                        style: "flex: 1; padding: 6px 10px; background: #282a36; border: 1px solid #44475a; border-radius: 6px; color: #f8f8f2; font-size: 12px; outline: none;",
+                        oninput: move |evt| vault_path_input.set(evt.value()),
+                    }
+                    button {
+                        style: "background: #6272a4; color: #f8f8f2; border: none; font-size: 12px; font-weight: bold; padding: 6px 10px; border-radius: 6px; cursor: pointer; white-space: nowrap;",
+                        onclick: move |_| {
+                            let p = vault_path_input().trim().to_string();
+                            if !p.is_empty() {
+                                props.on_change_vault.call(PathBuf::from(p));
+                            }
+                        },
+                        "Trocar"
                     }
                 }
                 input {

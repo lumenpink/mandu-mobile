@@ -48,6 +48,20 @@ impl MobileState {
         state
     }
 
+    pub fn set_vault_path<P: Into<PathBuf>>(&mut self, path: P) -> Result<(), String> {
+        let new_path = path.into();
+        if !new_path.exists() {
+            fs::create_dir_all(&new_path).map_err(|e| e.to_string())?;
+        }
+        self.vault_path = new_path;
+        self.active_note = None;
+        self.buffer.clear();
+        self.is_dirty = false;
+        self.scan_vault();
+        self.status = format!("Cofre: {}", self.vault_path.display());
+        Ok(())
+    }
+
     pub fn scan_vault(&mut self) {
         self.notes.clear();
         if !self.vault_path.exists() {
