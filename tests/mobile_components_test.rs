@@ -77,16 +77,17 @@ fn test_markdown_to_html_rendering() {
 #[test]
 fn test_markdown_to_html_joaju_engines_and_figures() {
     // 1. Lírica
-    let lirica_md = "```lirica\nNo meio do caminho tinha uma pedra\n```";
+    let lirica_md = "```lirica\n%% titulo = Teste\nNo meio do caminho tinha uma pedra\n```";
     let lirica_html = markdown_to_html(lirica_md);
-    assert!(lirica_html.contains("joaju-lirica"));
-    assert!(lirica_html.contains("lirica-verse"));
+    assert!(lirica_html.contains("joaju-lirica-card"));
+    assert!(lirica_html.contains("joaju-scansion"));
 
     // 2. Wireframe / Diagramas SVG
     let wireframe_md = "```wireframe\n[ Botão Primário ]\n```";
     let wireframe_html = markdown_to_html(wireframe_md);
     assert!(wireframe_html.contains("<svg"));
-    assert!(wireframe_html.contains("joaju-wireframe"));
+    assert!(wireframe_html.contains("joaju-diagram-block"));
+    assert!(wireframe_html.contains("data-engine=\"wireframe\""));
 
     // 3. Cartões de código estruturados com data-language
     let code_md = "```rust\nfn main() {}\n```";
@@ -97,8 +98,8 @@ fn test_markdown_to_html_joaju_engines_and_figures() {
     // 4. Figuras semânticas
     let fig_md = "![Diagrama Geral](https://2lp.in/fig.svg \"Arquitetura Geral\")";
     let fig_html = markdown_to_html(fig_md);
-    assert!(fig_html.contains("<figure>"));
-    assert!(fig_html.contains("<figcaption>Arquitetura Geral</figcaption>"));
+    assert!(fig_html.contains("<figure class=\"joaju-figure\">"));
+    assert!(fig_html.contains("<figcaption class=\"joaju-figcaption\">Arquitetura Geral</figcaption>"));
 }
 
 #[test]

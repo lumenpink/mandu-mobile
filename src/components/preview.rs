@@ -1,22 +1,21 @@
 use dioxus::prelude::*;
-use pulldown_cmark::{Options, Parser, html};
 
 #[derive(Props, Clone, PartialEq)]
 pub struct NotePreviewProps {
     pub content: String,
 }
 
+#[must_use]
 pub fn markdown_to_html(markdown: &str) -> String {
-    let mut options = Options::empty();
-    options.insert(Options::ENABLE_TABLES);
-    options.insert(Options::ENABLE_FOOTNOTES);
-    options.insert(Options::ENABLE_STRIKETHROUGH);
-    options.insert(Options::ENABLE_TASKLISTS);
-
-    let parser = Parser::new_ext(markdown, options);
-    let mut html_output = String::new();
-    html::push_html(&mut html_output, parser);
-    html_output
+    joaju::compile_markdown_to_html(markdown).unwrap_or_else(|e| {
+        let escaped = e
+            .replace('&', "&amp;")
+            .replace('<', "&lt;")
+            .replace('>', "&gt;");
+        format!(
+            "<div class=\"joaju-compile-error\" style=\"color: #ff5555; background: #282a36; padding: 12px; border-radius: 6px;\">Erro de compilação: {escaped}</div>"
+        )
+    })
 }
 
 #[component]
