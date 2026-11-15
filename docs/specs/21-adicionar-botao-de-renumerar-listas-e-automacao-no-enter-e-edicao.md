@@ -50,4 +50,4 @@ Implementar a função pura `process_smart_list_input(old_text: &str, new_text: 
 - Botão "🔢 Renumerar" integrado na toolbar rápida com título acessível.
 - Automação inteligente no editor (`process_smart_list_input`) com detecção de quebra via sufixo comum e suporte a listas ordenadas, checklists e bullets.
 - Preservação de quebras de linha em branco através de decomposição por `split('\n')`.
-- 64 testes automatizados aprovados no Quality Gate.
+- 64 testes automatizados aprovados no Quality Gate nativo.
