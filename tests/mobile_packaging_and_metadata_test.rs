@@ -153,11 +153,27 @@ fn test_package_apk_multi_architecture_targets() {
 
     assert!(
         script_content.contains("aarch64-linux-android"),
-        "Script deve compilar para arquitetura aarch64-linux-android"
+        "Script deve compilar para arquitetura aarch64-linux-android por padrão"
     );
     assert!(
-        script_content.contains("x86_64-linux-android"),
-        "Script deve compilar para arquitetura x86_64-linux-android"
+        script_content.contains("COMPILE_X86_64") || script_content.contains("BUILD_ALL_ARCHS"),
+        "Script deve tornar o alvo x86_64 condicional para poupar o runner de CI"
+    );
+}
+
+#[test]
+fn test_package_apk_script_uses_ssd_cache_and_aarch64_default() {
+    let root = repo_root();
+    let script_path = root.join("scripts/package-apk.sh");
+    let script_content = fs::read_to_string(&script_path).expect("ler script");
+
+    assert!(
+        script_content.contains("/var/cache/sccache"),
+        "Script deve priorizar cache no SSD em /var/cache/sccache"
+    );
+    assert!(
+        !script_content.contains("/media/hd2/forgejo-cache/sccache"),
+        "Script não deve referenciar caminhos legados no disco mecânico /media/hd2"
     );
 }
 
