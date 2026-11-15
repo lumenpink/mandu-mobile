@@ -75,6 +75,33 @@ fn test_markdown_to_html_rendering() {
 }
 
 #[test]
+fn test_markdown_to_html_joaju_engines_and_figures() {
+    // 1. Lírica
+    let lirica_md = "```lirica\nNo meio do caminho tinha uma pedra\n```";
+    let lirica_html = markdown_to_html(lirica_md);
+    assert!(lirica_html.contains("joaju-lirica"));
+    assert!(lirica_html.contains("lirica-verse"));
+
+    // 2. Wireframe / Diagramas SVG
+    let wireframe_md = "```wireframe\n[ Botão Primário ]\n```";
+    let wireframe_html = markdown_to_html(wireframe_md);
+    assert!(wireframe_html.contains("<svg"));
+    assert!(wireframe_html.contains("joaju-wireframe"));
+
+    // 3. Cartões de código estruturados com data-language
+    let code_md = "```rust\nfn main() {}\n```";
+    let code_html = markdown_to_html(code_md);
+    assert!(code_html.contains("joaju-code-block"));
+    assert!(code_html.contains("data-language=\"rust\""));
+
+    // 4. Figuras semânticas
+    let fig_md = "![Diagrama Geral](https://2lp.in/fig.svg \"Arquitetura Geral\")";
+    let fig_html = markdown_to_html(fig_md);
+    assert!(fig_html.contains("<figure>"));
+    assert!(fig_html.contains("<figcaption>Arquitetura Geral</figcaption>"));
+}
+
+#[test]
 fn test_save_or_prompt_opens_modal_when_no_active_note() {
     let dir = tempdir().expect("temp dir");
     let mut state = MobileState::new(dir.path());
