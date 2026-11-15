@@ -43,3 +43,8 @@ Adicionalmente, o cofre do Mandu suporta organização hierárquica por pastas e
    - Listagem de subpastas disponíveis no cofre.
    - Captura e propagação de erro de salvamento na barra de status.
 2. `cargo test`, `cargo fmt --check` e `cargo clippy --all-targets -- -D warnings` sem advertências.
+
+## 4. Laudo de Fechamento (Fase 9)
+- Diretório de cofre no Android resolvido com fallback resiliente.
+- Salvamento em subpastas aninhadas validado com sugestão de chips no modal.
+- 60 testes de regressão e mutação aprovados.
