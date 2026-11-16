@@ -124,7 +124,7 @@ if command -v dx >/dev/null 2>&1 && [ -d "$CRATE_DIR" ]; then
     echo "-> Compilando alvos Android via Dioxus CLI..."
 
     # Pre-limpeza de arquivos de template conflitantes em builds anteriores
-    find "$REPO_ROOT/target" "$CRATE_DIR/target" -name "ic_launcher*.webp" -delete 2>/dev/null || true
+    find "$REPO_ROOT/target" "$CRATE_DIR/target" -name "ic_launcher*" -delete 2>/dev/null || true
 
     # Compilar aarch64 (ARM64 padrão canônico para dispositivos móveis)
     if rustup target list 2>/dev/null | grep -q 'aarch64-linux-android (installed)'; then
