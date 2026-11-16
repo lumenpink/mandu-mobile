@@ -1,6 +1,6 @@
 [package]
 name = "mandu-mobile"
-version = "0.1.0-dev.138+20261115.de9a76a"
+version = "0.1.0-dev.139+20261115.029372b"
 edition = "2024"
 license = "GPL-3.0"
 authors = ["Lúmen"]
@@ -14,7 +14,7 @@ chrono = "0.4"
 pulldown-cmark = "0.12"
 thiserror = "2.0"
 async-trait = "0.1"
-joaju = { version = "=0.2.0-dev.137", registry = "gambi", default-features = false }
+joaju = { version = "=0.2.0-dev.138", registry = "gambi", default-features = false }
 
 [dev-dependencies]
 tempfile = "3.10"
