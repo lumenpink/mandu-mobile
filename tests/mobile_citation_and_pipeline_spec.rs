@@ -130,3 +130,77 @@ Texto com citação: @silva2024.
         "Esteira Joaju deve resolver citação no HTML: {html}"
     );
 }
+
+#[test]
+fn test_mutation_mobile_citation_modal_close_and_search_filter() {
+    let dir = tempdir().expect("tempdir");
+    let vault_path = dir.path().to_path_buf();
+    let note_path = vault_path.join("nota_sem_filtro.md");
+    let content = "Texto sem colecoes declaradas no frontmatter.";
+    fs::write(&note_path, content).expect("write note");
+
+    let mut state = MobileState::new(&vault_path);
+
+    let ref1 = ReferenceMd {
+        citekey: "silva2024".to_string(),
+        note_path: "refs/silva2024.md".to_string(),
+        doi: None,
+        title: "Fisiologia Respiratória".to_string(),
+        authors_json: Some("Silva, João".to_string()),
+        year: Some(2024),
+        csl_yaml: None,
+        collections: vec!["Colecao A".to_string()],
+    };
+    let ref2 = ReferenceMd {
+        citekey: "santos2023".to_string(),
+        note_path: "refs/santos2023.md".to_string(),
+        doi: None,
+        title: "Algoritmos Distribuídos".to_string(),
+        authors_json: Some("Santos, Carlos".to_string()),
+        year: Some(2023),
+        csl_yaml: None,
+        collections: vec!["Colecao B".to_string()],
+    };
+
+    if let Some(ref db) = state.db {
+        let _ = db.index_reference(&ref1);
+        let _ = db.index_reference(&ref2);
+    }
+
+    state.open_citation_picker();
+    assert!(state.show_citation_modal);
+    assert!(
+        !state.citation_filter_collections,
+        "Nota sem ref_collections deve abrir irrestrita"
+    );
+    assert_eq!(state.citation_results.len(), 2);
+
+    // Filtrar por busca
+    state.search_citations("Algoritmos");
+    assert_eq!(state.citation_results.len(), 1);
+    assert_eq!(state.citation_results[0].citekey, "santos2023");
+
+    // Limpar busca
+    state.search_citations("");
+    assert_eq!(state.citation_results.len(), 2);
+
+    // Fechar sem inserir
+    state.close_citation_picker();
+    assert!(!state.show_citation_modal);
+    assert!(!state.is_dirty);
+    assert_eq!(state.buffer, content);
+}
+
+#[test]
+fn test_mutation_mobile_toolbar_citation_trigger() {
+    let dir = tempdir().expect("tempdir");
+    let vault_path = dir.path().to_path_buf();
+    let mut state = MobileState::new(&vault_path);
+
+    assert!(!state.show_citation_modal);
+    state.apply_toolbar_action("cite");
+    assert!(
+        state.show_citation_modal,
+        "Ação de toolbar 'cite' deve abrir o modal de citação"
+    );
+}
