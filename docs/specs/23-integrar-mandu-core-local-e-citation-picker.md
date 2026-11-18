@@ -49,3 +49,14 @@ Este ticket restaura o vínculo com o `mandu-core`:
   Natasha não precisará reimplementar regras de frontmatter, coleções ou pipelines de Markdown isoladamente em cada cliente: o motor reside em `mandu-core`.
 - **Árvore de Decisões no Armazenamento:**
   O mobile suporta tanto armazenamento local (`storage-local` no SQLite do dispositivo) quanto integração remota; a preferência explícita é o funcionamento offline local primário.
+- **Isolamento de Conexão com SQLite:**
+  A estrutura `SharedDb` encapsula o `ManduDb` em `Arc<Mutex<...>>` provendo trait bounds limpos (`Debug`, `Clone`) para os sinais reativos do Dioxus sem propagar tipos de driver para a camada de visualização.
+
+## 4. Validação e Quality Gate
+- `cargo fmt --check`: aprovado sem discrepâncias.
+- `cargo clippy --all-targets -- -D warnings`: 0 warnings, aprovado.
+- `cargo test --test mobile_citation_and_pipeline_spec`: 4 testes aprovados (filtro por coleções, alternância de filtro, inserção de citação, expurgo de comentários e resolução de citação no preview, cancelamento e acionamento via toolbar).
+- Todos os 72 testes da suíte de `mandu-mobile` passando.
+
+## 5. Encerramento e Próximos Passos
+Ticket concluído e pronto para merge na branch principal após autorização. Segue para implementação final no cliente `mandu-web` (Ticket #2).

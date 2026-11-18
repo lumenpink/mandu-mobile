@@ -1,6 +1,6 @@
 [package]
 name = "mandu-mobile"
-version = "0.1.0-dev.144+20261118.49784c3"
+version = "0.1.0-dev.145+20261118.54c8831"
 edition = "2024"
 license = "GPL-3.0"
 authors = ["Lúmen"]
