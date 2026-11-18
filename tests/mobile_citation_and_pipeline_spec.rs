@@ -77,7 +77,10 @@ Redigindo introdução no celular:
 
     // 3. Inserir citação
     state.insert_citation("silva2024");
-    assert!(!state.show_citation_modal, "Modal deve fechar após inserção");
+    assert!(
+        !state.show_citation_modal,
+        "Modal deve fechar após inserção"
+    );
     assert!(state.is_dirty, "Estado deve marcar buffer como dirty");
     assert!(
         state.buffer.contains("@silva2024"),
@@ -116,7 +119,7 @@ Texto com citação: @silva2024.
     }
 
     let refs_map = state.get_references_map();
-    let html = markdown_to_html_with_refs(&content, refs_map.as_ref());
+    let html = markdown_to_html_with_refs(content, refs_map.as_ref());
 
     assert!(
         !html.contains("comentário confidencial que deve ser expurgado"),

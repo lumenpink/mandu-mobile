@@ -1,5 +1,5 @@
 pub use crate::assets::MANDU_ICON_DATA_URI;
-use crate::components::{NoteEditor, NotePreview, SaveAsModal, VaultDrawer};
+use crate::components::{CitationModal, NoteEditor, NotePreview, SaveAsModal, VaultDrawer};
 use crate::state::{MobileState, ViewMode};
 use dioxus::prelude::*;
 use std::path::PathBuf;
@@ -132,6 +132,7 @@ pub fn App(props: AppProps) -> Element {
                     ViewMode::Preview => rsx! {
                         NotePreview {
                             content: current_content.clone(),
+                            references: state().get_references_map(),
                         }
                     },
                     ViewMode::Split => rsx! {
@@ -156,6 +157,7 @@ pub fn App(props: AppProps) -> Element {
                                 style: "flex: 1; height: 100%; overflow-y: auto;",
                                 NotePreview {
                                     content: current_content.clone(),
+                                    references: state().get_references_map(),
                                 }
                             }
                         }
@@ -184,6 +186,27 @@ pub fn App(props: AppProps) -> Element {
                     },
                     on_cancel: move |_| {
                         state.write().show_save_as_modal = false;
+                    },
+                }
+            }
+
+            // Citation Modal
+            if state().show_citation_modal {
+                CitationModal {
+                    query: state().citation_query.clone(),
+                    results: state().citation_results.clone(),
+                    filter_by_collections: state().citation_filter_collections,
+                    on_search: move |q: String| {
+                        state.write().search_citations(&q);
+                    },
+                    on_toggle_filter: move |_| {
+                        state.write().toggle_citation_filter();
+                    },
+                    on_select: move |citekey: String| {
+                        state.write().insert_citation(&citekey);
+                    },
+                    on_close: move |_| {
+                        state.write().close_citation_picker();
                     },
                 }
             }

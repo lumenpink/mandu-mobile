@@ -9,6 +9,7 @@ pub struct QuickToolbarProps {
 pub fn QuickToolbar(props: QuickToolbarProps) -> Element {
     let actions = [
         ("[[ ]]", "wikilink", "Wiki Link"),
+        ("@", "cite", "Inserir Citação (@ref)"),
         ("#", "heading", "Cabeçalho"),
         ("- [ ]", "task", "Tarefa"),
         ("1.", "ordered_list", "Lista Numerada"),

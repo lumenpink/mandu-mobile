@@ -1,5 +1,54 @@
+use mandu_core::db::ManduDb;
+use mandu_core::refs::{FuzzySearcher, ReferenceMd};
+use mandu_core::vault::Vault;
+use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, MutexGuard};
+
+#[derive(Clone)]
+pub struct SharedDb(pub Arc<Mutex<ManduDb>>);
+
+impl std::fmt::Debug for SharedDb {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ManduDb").finish()
+    }
+}
+
+impl SharedDb {
+    pub fn open_in_memory() -> Result<Self, String> {
+        let db = ManduDb::open_in_memory().map_err(|e| e.to_string())?;
+        Ok(Self(Arc::new(Mutex::new(db))))
+    }
+
+    pub fn index_note(&self, note: &mandu_core::vault::Note) -> Result<(), String> {
+        self.0
+            .lock()
+            .unwrap()
+            .index_note(note)
+            .map_err(|e| e.to_string())
+    }
+
+    pub fn index_reference(&self, r: &ReferenceMd) -> Result<(), String> {
+        self.0
+            .lock()
+            .unwrap()
+            .index_reference(r)
+            .map_err(|e| e.to_string())
+    }
+
+    pub fn list_all_references(&self) -> Result<Vec<ReferenceMd>, String> {
+        self.0
+            .lock()
+            .unwrap()
+            .list_all_references()
+            .map_err(|e| e.to_string())
+    }
+
+    pub fn lock(&self) -> MutexGuard<'_, ManduDb> {
+        self.0.lock().unwrap()
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ViewMode {
@@ -61,11 +110,20 @@ pub struct MobileState {
     pub show_vault_drawer: bool,
     pub show_save_as_modal: bool,
     pub status: String,
+    pub db: Option<SharedDb>,
+    pub show_citation_modal: bool,
+    pub citation_query: String,
+    pub citation_results: Vec<ReferenceMd>,
+    pub citation_filter_collections: bool,
+    pub allowed_collections: Option<Vec<String>>,
+    pub all_references: Vec<ReferenceMd>,
+    pub citation_selected_index: usize,
 }
 
 impl MobileState {
     pub fn new<P: Into<PathBuf>>(vault_path: P) -> Self {
         let path = vault_path.into();
+        let db = SharedDb::open_in_memory().ok();
         let mut state = Self {
             vault_path: path,
             notes: Vec::new(),
@@ -77,6 +135,14 @@ impl MobileState {
             show_vault_drawer: false,
             show_save_as_modal: false,
             status: "Pronto".to_string(),
+            db,
+            show_citation_modal: false,
+            citation_query: String::new(),
+            citation_results: Vec::new(),
+            citation_filter_collections: false,
+            allowed_collections: None,
+            all_references: Vec::new(),
+            citation_selected_index: 0,
         };
         state.scan_vault();
         state
@@ -102,7 +168,12 @@ impl MobileState {
             let _ = fs::create_dir_all(&self.vault_path);
         }
 
-        Self::scan_dir_recursive(&self.vault_path, &self.vault_path, &mut self.notes);
+        Self::scan_dir_recursive(
+            &self.vault_path,
+            &self.vault_path,
+            &mut self.notes,
+            self.db.as_ref(),
+        );
         self.notes.sort_by(|a, b| a.title.cmp(&b.title));
 
         if self.active_note.is_none() && !self.notes.is_empty() {
@@ -111,12 +182,17 @@ impl MobileState {
         }
     }
 
-    fn scan_dir_recursive(root: &Path, dir: &Path, notes: &mut Vec<NoteEntry>) {
+    fn scan_dir_recursive(
+        root: &Path,
+        dir: &Path,
+        notes: &mut Vec<NoteEntry>,
+        db: Option<&SharedDb>,
+    ) {
         if let Ok(entries) = fs::read_dir(dir) {
             for entry in entries.flatten() {
                 let p = entry.path();
                 if p.is_dir() {
-                    Self::scan_dir_recursive(root, &p, notes);
+                    Self::scan_dir_recursive(root, &p, notes, db);
                 } else if p.is_file() && p.extension().map(|e| e == "md").unwrap_or(false) {
                     let relative_path = p
                         .strip_prefix(root)
@@ -135,6 +211,14 @@ impl MobileState {
                         .and_then(|s| s.to_str())
                         .unwrap_or(&relative_path)
                         .to_string();
+
+                    if let (Ok(content), Some(d)) = (fs::read_to_string(&p), db) {
+                        let note = Vault::parse_note_content(&p, &content);
+                        let _ = d.index_note(&note);
+                        if let Some(r) = mandu_core::refs::extract_reference_from_note(&note) {
+                            let _ = d.index_reference(&r);
+                        }
+                    }
 
                     notes.push(NoteEntry {
                         title,
@@ -338,9 +422,134 @@ impl MobileState {
             "code" => {
                 self.buffer.push_str("\n```\n\n```\n");
             }
+            "cite" | "citation" => {
+                self.open_citation_picker();
+                return;
+            }
             _ => {}
         }
         self.is_dirty = true;
+    }
+
+    pub fn open_citation_picker(&mut self) {
+        let (fm_val, _) = Vault::extract_frontmatter(&self.buffer);
+        let mut allowed = Vec::new();
+        if let Some(c_val) = fm_val
+            .as_ref()
+            .and_then(|fm| fm.get("ref_collections").or_else(|| fm.get("collections")))
+        {
+            if let Some(seq) = c_val.as_sequence() {
+                for it in seq {
+                    if let Some(s) = it.as_str() {
+                        allowed.push(s.to_string());
+                    }
+                }
+            } else if let Some(s) = c_val.as_str() {
+                allowed.push(s.to_string());
+            }
+        }
+
+        let has_collections = !allowed.is_empty();
+        self.allowed_collections = if has_collections { Some(allowed) } else { None };
+        self.citation_filter_collections = has_collections;
+        self.all_references = self
+            .db
+            .as_ref()
+            .and_then(|d| d.list_all_references().ok())
+            .unwrap_or_default();
+        self.citation_query.clear();
+        self.citation_selected_index = 0;
+        self.show_citation_modal = true;
+        self.update_citation_results();
+    }
+
+    pub fn toggle_citation_filter(&mut self) {
+        self.citation_filter_collections = !self.citation_filter_collections;
+        self.update_citation_results();
+    }
+
+    pub fn update_citation_results(&mut self) {
+        let prev_selected_citekey = self
+            .citation_results
+            .get(self.citation_selected_index)
+            .map(|r| r.citekey.clone());
+
+        let base_refs: Vec<ReferenceMd> = if self.citation_filter_collections {
+            if let Some(ref allowed) = self.allowed_collections {
+                self.all_references
+                    .iter()
+                    .filter(|r| r.collections.iter().any(|c| allowed.contains(c)))
+                    .cloned()
+                    .collect()
+            } else {
+                self.all_references.clone()
+            }
+        } else {
+            self.all_references.clone()
+        };
+
+        if self.citation_query.is_empty() {
+            self.citation_results = base_refs;
+        } else {
+            let clean_query = self.citation_query.trim_start_matches('@').trim();
+            let candidates: Vec<String> = base_refs
+                .iter()
+                .map(|r| format!("{} {}", r.citekey, r.title))
+                .collect();
+            let matches = FuzzySearcher::match_candidates(clean_query, &candidates);
+            let mut res = Vec::new();
+            let mut used = std::collections::HashSet::new();
+            for m in matches {
+                if let Some((idx, r)) = base_refs
+                    .iter()
+                    .enumerate()
+                    .find(|(i, r)| !used.contains(i) && format!("{} {}", r.citekey, r.title) == m)
+                {
+                    used.insert(idx);
+                    res.push(r.clone());
+                }
+            }
+            self.citation_results = res;
+        }
+
+        if let Some(ref prev_key) = prev_selected_citekey {
+            if let Some(pos) = self
+                .citation_results
+                .iter()
+                .position(|r| &r.citekey == prev_key)
+            {
+                self.citation_selected_index = pos;
+            } else {
+                self.citation_selected_index = 0;
+            }
+        } else {
+            self.citation_selected_index = 0;
+        }
+    }
+
+    pub fn search_citations(&mut self, query: &str) {
+        self.citation_query = query.to_string();
+        self.update_citation_results();
+    }
+
+    pub fn insert_citation(&mut self, citekey: &str) {
+        self.buffer.push_str(&format!("@{citekey}"));
+        self.is_dirty = true;
+        self.show_citation_modal = false;
+        self.citation_query.clear();
+    }
+
+    pub fn close_citation_picker(&mut self) {
+        self.show_citation_modal = false;
+        self.citation_query.clear();
+    }
+
+    pub fn get_references_map(&self) -> Option<HashMap<String, ReferenceMd>> {
+        self.db.as_ref().and_then(|d| {
+            d.list_all_references()
+                .ok()
+                .map(|refs| refs.into_iter().map(|r| (r.citekey.clone(), r)).collect())
+        })
     }
 
     pub fn filtered_notes(&self) -> Vec<&NoteEntry> {
