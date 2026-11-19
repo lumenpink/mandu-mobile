@@ -181,12 +181,7 @@ impl MobileState {
         #[cfg(not(feature = "storage-local"))]
         let db_ref = None;
 
-        Self::scan_dir_recursive(
-            &self.vault_path,
-            &self.vault_path,
-            &mut self.notes,
-            db_ref,
-        );
+        Self::scan_dir_recursive(&self.vault_path, &self.vault_path, &mut self.notes, db_ref);
         self.notes.sort_by(|a, b| a.title.cmp(&b.title));
 
         if self.active_note.is_none() && !self.notes.is_empty() {
@@ -245,12 +240,7 @@ impl MobileState {
     }
 
     #[cfg(not(feature = "storage-local"))]
-    fn scan_dir_recursive(
-        root: &Path,
-        dir: &Path,
-        notes: &mut Vec<NoteEntry>,
-        db: Option<&()>,
-    ) {
+    fn scan_dir_recursive(root: &Path, dir: &Path, notes: &mut Vec<NoteEntry>, db: Option<&()>) {
         if let Ok(entries) = fs::read_dir(dir) {
             for entry in entries.flatten() {
                 let p = entry.path();
