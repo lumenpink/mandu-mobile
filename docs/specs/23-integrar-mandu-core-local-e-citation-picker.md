@@ -59,4 +59,5 @@ Este ticket restaura o vínculo com o `mandu-core`:
 - Todos os 72 testes da suíte de `mandu-mobile` passando.
 
 ## 5. Encerramento e Próximos Passos
-Ticket concluído e pronto para merge na branch principal após autorização. Segue para implementação final no cliente `mandu-web` (Ticket #2).
+Ticket concluído com êxito na Fase 9. Todas as funcionalidades implementadas e verificadas no cliente móvel Dioxus.
+Segue para implementação no último cliente restante: `mandu-web` (Ticket #2).
