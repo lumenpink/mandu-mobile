@@ -1,20 +1,25 @@
+#[cfg(feature = "storage-local")]
 use mandu_core::db::ManduDb;
 use mandu_core::refs::{FuzzySearcher, ReferenceMd};
 use mandu_core::vault::Vault;
 use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+#[cfg(feature = "storage-local")]
 use std::sync::{Arc, Mutex, MutexGuard};
 
+#[cfg(feature = "storage-local")]
 #[derive(Clone)]
 pub struct SharedDb(pub Arc<Mutex<ManduDb>>);
 
+#[cfg(feature = "storage-local")]
 impl std::fmt::Debug for SharedDb {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ManduDb").finish()
     }
 }
 
+#[cfg(feature = "storage-local")]
 impl SharedDb {
     pub fn open_in_memory() -> Result<Self, String> {
         let db = ManduDb::open_in_memory().map_err(|e| e.to_string())?;
@@ -110,6 +115,7 @@ pub struct MobileState {
     pub show_vault_drawer: bool,
     pub show_save_as_modal: bool,
     pub status: String,
+    #[cfg(feature = "storage-local")]
     pub db: Option<SharedDb>,
     pub show_citation_modal: bool,
     pub citation_query: String,
@@ -123,6 +129,7 @@ pub struct MobileState {
 impl MobileState {
     pub fn new<P: Into<PathBuf>>(vault_path: P) -> Self {
         let path = vault_path.into();
+        #[cfg(feature = "storage-local")]
         let db = SharedDb::open_in_memory().ok();
         let mut state = Self {
             vault_path: path,
@@ -135,6 +142,7 @@ impl MobileState {
             show_vault_drawer: false,
             show_save_as_modal: false,
             status: "Pronto".to_string(),
+            #[cfg(feature = "storage-local")]
             db,
             show_citation_modal: false,
             citation_query: String::new(),
@@ -168,11 +176,16 @@ impl MobileState {
             let _ = fs::create_dir_all(&self.vault_path);
         }
 
+        #[cfg(feature = "storage-local")]
+        let db_ref = self.db.as_ref();
+        #[cfg(not(feature = "storage-local"))]
+        let db_ref = None;
+
         Self::scan_dir_recursive(
             &self.vault_path,
             &self.vault_path,
             &mut self.notes,
-            self.db.as_ref(),
+            db_ref,
         );
         self.notes.sort_by(|a, b| a.title.cmp(&b.title));
 
@@ -182,6 +195,7 @@ impl MobileState {
         }
     }
 
+    #[cfg(feature = "storage-local")]
     fn scan_dir_recursive(
         root: &Path,
         dir: &Path,
@@ -219,6 +233,47 @@ impl MobileState {
                             let _ = d.index_reference(&r);
                         }
                     }
+
+                    notes.push(NoteEntry {
+                        title,
+                        path: p,
+                        relative_path,
+                    });
+                }
+            }
+        }
+    }
+
+    #[cfg(not(feature = "storage-local"))]
+    fn scan_dir_recursive(
+        root: &Path,
+        dir: &Path,
+        notes: &mut Vec<NoteEntry>,
+        db: Option<&()>,
+    ) {
+        if let Ok(entries) = fs::read_dir(dir) {
+            for entry in entries.flatten() {
+                let p = entry.path();
+                if p.is_dir() {
+                    Self::scan_dir_recursive(root, &p, notes, db);
+                } else if p.is_file() && p.extension().map(|e| e == "md").unwrap_or(false) {
+                    let relative_path = p
+                        .strip_prefix(root)
+                        .ok()
+                        .and_then(|rel| rel.to_str())
+                        .map(ToString::to_string)
+                        .unwrap_or_else(|| {
+                            p.file_name()
+                                .and_then(|n| n.to_str())
+                                .unwrap_or("sem_titulo.md")
+                                .to_string()
+                        });
+
+                    let title = p
+                        .file_stem()
+                        .and_then(|s| s.to_str())
+                        .unwrap_or(&relative_path)
+                        .to_string();
 
                     notes.push(NoteEntry {
                         title,
@@ -452,11 +507,14 @@ impl MobileState {
         let has_collections = !allowed.is_empty();
         self.allowed_collections = if has_collections { Some(allowed) } else { None };
         self.citation_filter_collections = has_collections;
-        self.all_references = self
-            .db
-            .as_ref()
-            .and_then(|d| d.list_all_references().ok())
-            .unwrap_or_default();
+        #[cfg(feature = "storage-local")]
+        {
+            self.all_references = self
+                .db
+                .as_ref()
+                .and_then(|d| d.list_all_references().ok())
+                .unwrap_or_default();
+        }
         self.citation_query.clear();
         self.citation_selected_index = 0;
         self.show_citation_modal = true;
@@ -544,12 +602,27 @@ impl MobileState {
         self.citation_query.clear();
     }
 
+    #[cfg(feature = "storage-local")]
     pub fn get_references_map(&self) -> Option<HashMap<String, ReferenceMd>> {
         self.db.as_ref().and_then(|d| {
             d.list_all_references()
                 .ok()
                 .map(|refs| refs.into_iter().map(|r| (r.citekey.clone(), r)).collect())
         })
+    }
+
+    #[cfg(not(feature = "storage-local"))]
+    pub fn get_references_map(&self) -> Option<HashMap<String, ReferenceMd>> {
+        if self.all_references.is_empty() {
+            None
+        } else {
+            Some(
+                self.all_references
+                    .iter()
+                    .map(|r| (r.citekey.clone(), r.clone()))
+                    .collect(),
+            )
+        }
     }
 
     pub fn filtered_notes(&self) -> Vec<&NoteEntry> {
