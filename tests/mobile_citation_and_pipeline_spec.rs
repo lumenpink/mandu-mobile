@@ -204,3 +204,32 @@ fn test_mutation_mobile_toolbar_citation_trigger() {
         "Ação de toolbar 'cite' deve abrir o modal de citação"
     );
 }
+
+#[test]
+fn test_mobile_preview_unified_joaju_pipeline() {
+    use std::collections::HashMap;
+
+    let content = "Nota com citação @araujo2025, wikilink [[Outra Nota]], tag #pesquisa e %%segredo%%.";
+    let mut refs = HashMap::new();
+    refs.insert(
+        "araujo2025".to_string(),
+        ReferenceMd {
+            citekey: "araujo2025".to_string(),
+            note_path: "refs/araujo2025.md".to_string(),
+            doi: None,
+            title: "Pesquisa em Rust".to_string(),
+            authors_json: Some("Araújo, Ana".to_string()),
+            year: Some(2025),
+            csl_yaml: None,
+            collections: vec![],
+        },
+    );
+
+    let html = markdown_to_html_with_refs(content, Some(&refs));
+    assert!(!html.contains("%%segredo%%"), "Comentário deve ser expurgado");
+    assert!(!html.contains("segredo"), "Comentário não deve vazar");
+    assert!(html.contains("araujo2025"), "Citação deve estar presente");
+    assert!(html.contains("internal-link"), "Wikilink deve gerar tag âncora interna");
+    assert!(html.contains("tag"), "Tag Obsidian deve ser renderizada");
+}
+
