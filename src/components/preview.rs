@@ -1,4 +1,5 @@
 use dioxus::prelude::*;
+use joaju::{ReferenceNote, ReferenceSource};
 use std::collections::HashMap;
 
 #[derive(Props, Clone, PartialEq)]
@@ -13,8 +14,39 @@ pub fn markdown_to_html_with_refs(
     markdown: &str,
     references: Option<&HashMap<String, mandu_core::refs::ReferenceMd>>,
 ) -> String {
-    let prepared = mandu_core::preview::prepare_markdown_pipeline(markdown, references);
-    joaju::compile_markdown_to_html(&prepared).unwrap_or_else(|e| {
+    let converted: Option<HashMap<String, ReferenceNote>> = references.map(|refs_map| {
+        refs_map
+            .iter()
+            .map(|(k, v)| {
+                let authors: Vec<String> = if let Some(ref aj) = v.authors_json {
+                    if aj.starts_with('[') {
+                        serde_json::from_str(aj).unwrap_or_else(|_| vec![aj.clone()])
+                    } else {
+                        vec![aj.clone()]
+                    }
+                } else {
+                    Vec::new()
+                };
+
+                (
+                    k.clone(),
+                    ReferenceNote {
+                        citekey: v.citekey.clone(),
+                        title: v.title.clone(),
+                        authors,
+                        year: v.year,
+                        doi: v.doi.clone(),
+                        publisher: None,
+                        journal: None,
+                    },
+                )
+            })
+            .collect()
+    });
+
+    let source = converted.as_ref().map(ReferenceSource::from);
+
+    joaju::compile_markdown_to_html_with_source(markdown, source).unwrap_or_else(|e| {
         let escaped = e
             .replace('&', "&amp;")
             .replace('<', "&lt;")
