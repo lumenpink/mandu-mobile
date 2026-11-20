@@ -66,3 +66,26 @@ fn test_packaged_apk_integrity_and_abi() {
         "APK deve conter a biblioteca nativa compilada para arm64-v8a"
     );
 }
+
+#[test]
+fn test_cargo_toml_requires_updated_mandu_core_and_android_config() {
+    let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let cargo_toml = std::fs::read_to_string(manifest_dir.join("Cargo.toml"))
+        .expect("Cargo.toml must exist");
+    assert!(
+        cargo_toml.contains("mandu-core = { version = \"=0.1.0-dev.426+20261120.6d9a03c\"")
+            || cargo_toml.contains("mandu-core = { version = \"=0.1.0-dev.426\""),
+        "Cargo.toml must require updated mandu-core 0.1.0-dev.426"
+    );
+
+    let config_toml = std::fs::read_to_string(manifest_dir.join(".cargo/config.toml"))
+        .expect(".cargo/config.toml must exist");
+    assert!(
+        config_toml.contains("[target.aarch64-linux-android]"),
+        ".cargo/config.toml must configure aarch64-linux-android"
+    );
+    assert!(
+        config_toml.contains("[target.x86_64-linux-android]"),
+        ".cargo/config.toml must configure x86_64-linux-android"
+    );
+}
