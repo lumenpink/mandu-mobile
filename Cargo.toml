@@ -1,6 +1,6 @@
 [package]
 name = "mandu-mobile"
-version = "0.1.0-dev.157+20261120.4d75c9e"
+version = "0.1.0-dev.158+20261120.7025813"
 edition = "2024"
 license = "GPL-3.0"
 authors = ["Lúmen"]
@@ -14,8 +14,8 @@ chrono = "0.4"
 pulldown-cmark = "0.12"
 thiserror = "2.0"
 async-trait = "0.1"
-joaju = { version = "=0.2.0-dev.138", registry = "gambi", default-features = false, path = "../joaju" }
-mandu-core = { path = "../mandu/crates/mandu-core", default-features = false }
+joaju = { version = "=0.2.0-dev.139", registry = "gambi", default-features = false }
+mandu-core = { version = "=0.1.0-dev.421", registry = "gambi", default-features = false }
 
 [dev-dependencies]
 tempfile = "3.10"

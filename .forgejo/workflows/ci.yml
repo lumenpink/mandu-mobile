@@ -140,7 +140,7 @@ jobs:
             local delay=5
             while [ "$attempt" -le "$max_attempts" ]; do
               echo "  -> Enviando $file para $target (tentativa $attempt/$max_attempts)..."
-              if npx wrangler r2 object put "$target" --file="$file" --remote; then
+              if npx wrangler r2 object put "$target" --file="$file" --content-type="application/vnd.android.package-archive" --cache-control="public, max-age=60, s-maxage=60" --remote; then
                 echo "  ✓ Upload concluído com sucesso: $target"
                 return 0
               fi
