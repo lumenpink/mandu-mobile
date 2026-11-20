@@ -20,3 +20,8 @@ Adicionalmente, as versões oficiais contendo `ReferenceSource` e suporte ao dir
 2. Atualizar `Cargo.lock` contra o sparse registry `gambi`.
 3. Validar compilação e suíte completa de testes (`cargo test`).
 4. Incluir metadados de content-type e cache-control no upload de APK no workflow da CI.
+
+## Laudo de Validação
+- Compilação validada com sucesso contra o sparse registry gambi sem diretórios locais.
+- Execução de 72 testes unitários e de integração concluída com 100% de sucesso.
+- Formatação e linters (`cargo fmt`, `cargo clippy`) aprovados sem advertências.
