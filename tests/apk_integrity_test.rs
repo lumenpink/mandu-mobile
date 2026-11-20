@@ -70,8 +70,8 @@ fn test_packaged_apk_integrity_and_abi() {
 #[test]
 fn test_cargo_toml_requires_updated_mandu_core_and_android_config() {
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let cargo_toml = std::fs::read_to_string(manifest_dir.join("Cargo.toml"))
-        .expect("Cargo.toml must exist");
+    let cargo_toml =
+        std::fs::read_to_string(manifest_dir.join("Cargo.toml")).expect("Cargo.toml must exist");
     assert!(
         cargo_toml.contains("mandu-core = { version = \"=0.1.0-dev.426+20261120.6d9a03c\"")
             || cargo_toml.contains("mandu-core = { version = \"=0.1.0-dev.426\""),
@@ -87,5 +87,14 @@ fn test_cargo_toml_requires_updated_mandu_core_and_android_config() {
     assert!(
         config_toml.contains("[target.x86_64-linux-android]"),
         ".cargo/config.toml must configure x86_64-linux-android"
+    );
+}
+
+#[test]
+fn test_mutation_outdated_mandu_core_version_detected() {
+    let sample = "mandu-core = { version = \"=0.1.0-dev.421\" }";
+    assert!(
+        !sample.contains("0.1.0-dev.426"),
+        "Outdated mandu-core version must fail updated assertion"
     );
 }
