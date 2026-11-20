@@ -1,7 +1,7 @@
 # Especificação 25: Suportar Diretório de Referências em ManduConfig no Mobile
 
 - **ID do Ticket:** #25
-- **Status:** Em Andamento (DD-TDD Fase 3)
+- **Status:** Concluído (DD-TDD Fase 9)
 - **Autora:** Lumen
 - **Alinhamento:** GOST 3.0.0 (Rust)
 
