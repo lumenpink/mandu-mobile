@@ -2865,7 +2865,7 @@ dependencies = [
 
 [[package]]
 name = "mandu-core"
-version = "0.1.0-dev.413+20261118.4bd0013"
+version = "0.1.0-dev.418+20261120.961b89f"
 dependencies = [
  "blake3",
  "chrono",
@@ -2887,7 +2887,7 @@ dependencies = [
 
 [[package]]
 name = "mandu-mobile"
-version = "0.1.0-dev.151+20261119.a0f1a04"
+version = "0.1.0-dev.154+20261120.2581811"
 dependencies = [
  "async-trait",
  "chrono",

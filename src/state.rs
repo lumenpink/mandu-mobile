@@ -181,7 +181,16 @@ impl MobileState {
         #[cfg(not(feature = "storage-local"))]
         let db_ref = None;
 
-        Self::scan_dir_recursive(&self.vault_path, &self.vault_path, &mut self.notes, db_ref);
+        let cfg = mandu_core::config::ManduConfig::load_hierarchical(Some(&self.vault_path));
+        let custom_refs_dir = cfg.references.dir.as_deref();
+
+        Self::scan_dir_recursive(
+            &self.vault_path,
+            &self.vault_path,
+            &mut self.notes,
+            db_ref,
+            custom_refs_dir,
+        );
         self.notes.sort_by(|a, b| a.title.cmp(&b.title));
 
         if self.active_note.is_none() && !self.notes.is_empty() {
@@ -196,12 +205,13 @@ impl MobileState {
         dir: &Path,
         notes: &mut Vec<NoteEntry>,
         db: Option<&SharedDb>,
+        custom_refs_dir: Option<&str>,
     ) {
         if let Ok(entries) = fs::read_dir(dir) {
             for entry in entries.flatten() {
                 let p = entry.path();
                 if p.is_dir() {
-                    Self::scan_dir_recursive(root, &p, notes, db);
+                    Self::scan_dir_recursive(root, &p, notes, db, custom_refs_dir);
                 } else if p.is_file() && p.extension().map(|e| e == "md").unwrap_or(false) {
                     let relative_path = p
                         .strip_prefix(root)
@@ -224,7 +234,12 @@ impl MobileState {
                     if let (Ok(content), Some(d)) = (fs::read_to_string(&p), db) {
                         let note = Vault::parse_note_content(&p, &content);
                         let _ = d.index_note(&note);
-                        if let Some(r) = mandu_core::refs::extract_reference_from_note(&note) {
+                        if let Some(r) =
+                            mandu_core::refs::extract_reference_from_note_with_custom_dir(
+                                &note,
+                                custom_refs_dir,
+                            )
+                        {
                             let _ = d.index_reference(&r);
                         }
                     }
@@ -240,12 +255,18 @@ impl MobileState {
     }
 
     #[cfg(not(feature = "storage-local"))]
-    fn scan_dir_recursive(root: &Path, dir: &Path, notes: &mut Vec<NoteEntry>, db: Option<&()>) {
+    fn scan_dir_recursive(
+        root: &Path,
+        dir: &Path,
+        notes: &mut Vec<NoteEntry>,
+        db: Option<&()>,
+        custom_refs_dir: Option<&str>,
+    ) {
         if let Ok(entries) = fs::read_dir(dir) {
             for entry in entries.flatten() {
                 let p = entry.path();
                 if p.is_dir() {
-                    Self::scan_dir_recursive(root, &p, notes, db);
+                    Self::scan_dir_recursive(root, &p, notes, db, custom_refs_dir);
                 } else if p.is_file() && p.extension().map(|e| e == "md").unwrap_or(false) {
                     let relative_path = p
                         .strip_prefix(root)
