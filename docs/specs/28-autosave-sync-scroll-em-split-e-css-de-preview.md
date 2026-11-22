@@ -34,5 +34,7 @@ Natasha, ao analisar esta implementação no futuro:
 - *Inverter cores do SVG via filtro CSS:* Descartado porque distorcia cores padrão de alelos em heredogramas e cores padronizadas de átomos em compostos químicos (ex: nitrogênio azul, oxigênio vermelho).
 
 ## Validação
-- Testes unitários de compilação em `mandu-mobile` e `mandu-web`.
-- Teste de integração de renderização e autosave.
+- Testes unitários e de integração em `tests/mobile_autosave_scroll_and_preview_spec.rs` cobrindo renderização de tabelas e heredogramas, injeção de CSS de preview e persistência de autosave.
+- Suíte completa de testes de `mandu-mobile` (`cargo test`) aprovada com 100% de sucesso.
+- Verificação de compilação do cliente web (`mandu-web`) com paridade garantida.
+- Conformidade estrita de formatação (`cargo fmt --check`) e ausência de warnings no linter (`cargo clippy --all-targets -- -D warnings`).
