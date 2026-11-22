@@ -2903,7 +2903,7 @@ dependencies = [
 
 [[package]]
 name = "mandu-mobile"
-version = "0.1.0-dev.165+20261120.abca15c"
+version = "0.1.0-dev.166+20261122.f911847"
 dependencies = [
  "async-trait",
  "chrono",

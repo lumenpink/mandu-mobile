@@ -1,4 +1,4 @@
-use mandu_mobile::components::preview::{markdown_to_html, PREVIEW_CSS};
+use mandu_mobile::components::preview::{PREVIEW_CSS, markdown_to_html};
 use mandu_mobile::state::MobileState;
 use std::fs;
 use tempfile::tempdir;
@@ -19,7 +19,8 @@ fn test_markdown_to_html_renders_tables_and_pedigree() {
     let pedigree_md = "```pedigree\nid,pai,mae,sex\n1,0,0,1\n2,0,0,2\n3,1,2,1\n```";
     let pedigree_html = markdown_to_html(pedigree_md);
     assert!(
-        pedigree_html.contains("joaju-diagram-block") && pedigree_html.contains("joaju-pedigree-block"),
+        pedigree_html.contains("joaju-diagram-block")
+            && pedigree_html.contains("joaju-pedigree-block"),
         "HTML gerado para pedigree deve conter classes de diagrama e pedigree: {pedigree_html}"
     );
     assert!(pedigree_html.contains("<svg"));
@@ -40,7 +41,9 @@ fn test_preview_css_styles_are_injected() {
     assert!(PREVIEW_CSS.contains(".joaju-academic-table"));
     assert!(PREVIEW_CSS.contains(".joaju-table-container"));
     assert!(PREVIEW_CSS.contains(".joaju-compile-error"));
-    assert!(PREVIEW_CSS.contains("background: #ffffff") || PREVIEW_CSS.contains("background: #fdfdfd"));
+    assert!(
+        PREVIEW_CSS.contains("background: #ffffff") || PREVIEW_CSS.contains("background: #fdfdfd")
+    );
 }
 
 #[test]

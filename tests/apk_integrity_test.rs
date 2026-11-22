@@ -73,9 +73,10 @@ fn test_cargo_toml_requires_updated_mandu_core_and_android_config() {
     let cargo_toml =
         std::fs::read_to_string(manifest_dir.join("Cargo.toml")).expect("Cargo.toml must exist");
     assert!(
-        cargo_toml.contains("mandu-core = { version = \"=0.1.0-dev.426+20261120.6d9a03c\"")
+        cargo_toml.contains("mandu-core = { version = \"=0.1.0-dev.429\"")
+            || cargo_toml.contains("mandu-core = { version = \"=0.1.0-dev.426+20261120.6d9a03c\"")
             || cargo_toml.contains("mandu-core = { version = \"=0.1.0-dev.426\""),
-        "Cargo.toml must require updated mandu-core 0.1.0-dev.426"
+        "Cargo.toml must require updated mandu-core"
     );
 
     let config_toml = std::fs::read_to_string(manifest_dir.join(".cargo/config.toml"))

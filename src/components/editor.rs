@@ -15,6 +15,7 @@ pub fn NoteEditor(props: NoteEditorProps) -> Element {
             class: "note-editor-container",
             style: "flex: 1; display: flex; flex-direction: column; height: 100%; background: #121316;",
             textarea {
+                id: "note-editor-textarea",
                 class: "note-textarea",
                 style: "flex: 1; width: 100%; border: none; outline: none; resize: none; padding: 16px; background: transparent; color: #f0f2f5; font-family: monospace; font-size: 16px; line-height: 1.5; box-sizing: border-box;",
                 value: "{props.content}",

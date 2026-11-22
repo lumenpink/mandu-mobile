@@ -4,6 +4,44 @@ use crate::state::{MobileState, ViewMode};
 use dioxus::prelude::*;
 use std::path::PathBuf;
 
+pub const SCROLL_SYNC_JS: &str = r#"
+(function() {
+    function setupScrollSync() {
+        var editor = document.getElementById("note-editor-textarea");
+        var preview = document.getElementById("note-preview-container");
+        if (!editor || !preview) return;
+        if (editor._syncInitialized) return;
+        editor._syncInitialized = true;
+        
+        var isSyncing = false;
+        editor.addEventListener("scroll", function() {
+            if (isSyncing) return;
+            isSyncing = true;
+            var maxEditor = editor.scrollHeight - editor.clientHeight;
+            if (maxEditor > 0) {
+                var ratio = editor.scrollTop / maxEditor;
+                preview.scrollTop = ratio * (preview.scrollHeight - preview.clientHeight);
+            }
+            requestAnimationFrame(function() { isSyncing = false; });
+        }, { passive: true });
+
+        preview.addEventListener("scroll", function() {
+            if (isSyncing) return;
+            isSyncing = true;
+            var maxPreview = preview.scrollHeight - preview.clientHeight;
+            if (maxPreview > 0) {
+                var ratio = preview.scrollTop / maxPreview;
+                editor.scrollTop = ratio * (editor.scrollHeight - editor.clientHeight);
+            }
+            requestAnimationFrame(function() { isSyncing = false; });
+        }, { passive: true });
+    }
+    setupScrollSync();
+    setTimeout(setupScrollSync, 100);
+    setTimeout(setupScrollSync, 300);
+})();
+"#;
+
 #[derive(Props, Clone, PartialEq)]
 pub struct AppProps {
     pub initial_vault: Option<PathBuf>,
@@ -16,6 +54,25 @@ pub fn App(props: AppProps) -> Element {
         .clone()
         .unwrap_or_else(crate::state::resolve_default_vault_path);
     let mut state = use_signal(move || MobileState::new(vault_dir));
+    let mut edit_generation = use_signal(|| 0u64);
+
+    let mut trigger_autosave = move || {
+        let current_gen = edit_generation() + 1;
+        edit_generation.set(current_gen);
+        spawn(async move {
+            #[cfg(not(target_arch = "wasm32"))]
+            tokio::time::sleep(std::time::Duration::from_millis(1000)).await;
+            #[cfg(target_arch = "wasm32")]
+            gloo_timers::future::TimeoutFuture::new(1000).await;
+
+            if edit_generation() == current_gen {
+                let mut st = state.write();
+                if st.is_dirty && st.active_note.is_some() {
+                    let _ = st.save_current_note();
+                }
+            }
+        });
+    };
 
     let current_title = state()
         .active_note
@@ -123,6 +180,9 @@ pub fn App(props: AppProps) -> Element {
                                 let mut s = state.write();
                                 s.buffer = new_val;
                                 s.is_dirty = true;
+                                if s.active_note.is_some() {
+                                    trigger_autosave();
+                                }
                             },
                             on_toolbar_action: move |action: String| {
                                 state.write().apply_toolbar_action(&action);
@@ -147,6 +207,9 @@ pub fn App(props: AppProps) -> Element {
                                         let mut s = state.write();
                                         s.buffer = new_val;
                                         s.is_dirty = true;
+                                        if s.active_note.is_some() {
+                                            trigger_autosave();
+                                        }
                                     },
                                     on_toolbar_action: move |action: String| {
                                         state.write().apply_toolbar_action(&action);
@@ -159,6 +222,9 @@ pub fn App(props: AppProps) -> Element {
                                     content: current_content.clone(),
                                     references: state().get_references_map(),
                                 }
+                            }
+                            script {
+                                dangerous_inner_html: "{SCROLL_SYNC_JS}",
                             }
                         }
                     },

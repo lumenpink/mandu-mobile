@@ -1,6 +1,6 @@
 [package]
 name = "mandu-mobile"
-version = "0.1.0-dev.166+20261122.f911847"
+version = "0.1.0-dev.167+20261122.9666c5c"
 edition = "2024"
 license = "GPL-3.0"
 authors = ["Lúmen"]
@@ -15,7 +15,7 @@ pulldown-cmark = "0.12"
 thiserror = "2.0"
 async-trait = "0.1"
 joaju = { version = "=0.2.0-dev.140", registry = "gambi", default-features = false }
-mandu-core = { version = "=0.1.0-dev.429+20261122.4770467", registry = "gambi", default-features = false }
+mandu-core = { version = "=0.1.0-dev.429", registry = "gambi", default-features = false }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 tokio = { version = "1", features = ["time", "sync"] }
